@@ -1,0 +1,14 @@
+{
+  "name": "ryo-skills",
+  "owner": {
+    "name": "ryo246912"
+  },
+  "plugins": [
+    {
+      "name": "ryo-skills",
+      "source": "./plugins/claude",
+      "description": "Personal reusable agent skills",
+      "version": "1.0.0"
+    }
+  ]
+}

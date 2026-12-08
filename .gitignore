@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.rulesync/skills/pr-author-all-review/*.md
+!.rulesync/skills/pr-author-all-review/SKILL.md
+.rulesync/skills/pr-reviewer-all-review/*.md
+!.rulesync/skills/pr-reviewer-all-review/SKILL.md
+**/config.md
