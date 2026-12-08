@@ -26,7 +26,7 @@ Web への登録でローカルの CLI・ファイル・MCP 接続が使える�
 
 ## 環境固有のデータ
 
-実際の接続先・認証情報・レビュー設定は commit しない。`config.example.md` や `work3.md.example` だけを管理する。既存の配置先にある個人設定は移行時に消さず、必要なら配置先と Git 除外を確認して引き継ぐ。
+実際の接続先・認証情報・レビュー設定は commit しない。`config.example.md` や `work3.md.example` だけを管理する。dotfiles の `apm:install` / `apm:ci` は `apm:deploy` 経由で個人設定を退避・復元する。対象は動作確認 skill の `config.md` と `lessons/`、統合レビュー skill の `SKILL.md` 以外のルート Markdown。直接の `apm install -g` はこの保護を通らないため、先に個人設定を退避する。
 
 ## 検証
 
