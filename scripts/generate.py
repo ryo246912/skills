@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GROUPS = {'public': 'skills'}
-VERSION = '1.1.2'
+VERSION = '1.1.3'
 
 def write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
