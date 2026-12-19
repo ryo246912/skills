@@ -18,10 +18,25 @@ with tempfile.TemporaryDirectory(prefix=".build-", dir=ROOT) as temporary:
     stage = Path(temporary)
     for group, source in GROUPS.items():
         skills = ROOT / source
-        if not list(skills.glob("*/SKILL.md")):
-            continue
         work = stage / group
-        shutil.copytree(skills, work / "input" / "skills")
+        inputs = work / "input" / "skills"
+        inputs.mkdir(parents=True)
+        # Never distribute ignored personal settings, caches or local credentials.
+        paths = subprocess.check_output(
+            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", source],
+            cwd=ROOT,
+        ).decode().split("\0")
+        for name in sorted(set(paths) - {""}):
+            file = ROOT / name
+            if file.is_symlink():
+                raise ValueError(f"Symlink is not a skill source: {name}")
+            if not file.is_file():
+                continue
+            destination = inputs / file.relative_to(skills)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(file, destination)
+        if not list(inputs.glob("*/SKILL.md")):
+            continue
         write_json(work / "rulesync.jsonc", {
             "targets": {"claudecode": ["skills"], "codexcli": ["skills"]},
             "inputRoots": ["input"], "global": False, "delete": False,
