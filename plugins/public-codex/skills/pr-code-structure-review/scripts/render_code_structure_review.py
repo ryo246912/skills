@@ -179,9 +179,13 @@ def mask_secrets(url: str) -> str | None:
         nonlocal found
         out = []
         for param in params.split("&"):
-            name, sep, value = param.partition("=")
-            if sep and value and SECRET_KEY.search(unquote(name)):
-                param, found = f"{name}=***", True
+            # A prose separator can introduce another assignment within a value.
+            # Once a secret is found, redact through the end of this & segment:
+            # splitting its value at punctuation could reveal part of the secret.
+            for match in re.finditer(r"(?:^|[、。・,;])([^=、。・,;]+)=", param):
+                if match.end() < len(param) and SECRET_KEY.search(unquote(match.group(1))):
+                    param, found = param[:match.end()] + "***", True
+                    break
             out.append(param)
         return "&".join(out)
 

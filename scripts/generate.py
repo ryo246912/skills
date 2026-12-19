@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GROUPS = {'public': 'skills'}
-VERSION = '1.1.3'
+VERSION = '1.1.4'
 
 def write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -17,6 +17,7 @@ def write_json(path, data):
     try:
         with os.fdopen(fd, "w") as stream:
             stream.write(json.dumps(data, indent=2) + "\n")
+        os.chmod(temporary, 0o644)
         os.replace(temporary, path)
     finally:
         Path(temporary).unlink(missing_ok=True)
@@ -63,11 +64,11 @@ with tempfile.TemporaryDirectory(prefix=".build-", dir=ROOT) as temporary:
             shutil.copytree(work / harness / "skills", destination / "skills")
             write_json(destination / ".claude-plugin" / "plugin.json", {
                 "name": f"ryo-skills-{plugin}", "version": VERSION,
-                "description": f"{group} skills for {target}; local tools may be required",
+                "description": f"PR review, ticket analysis, planning and development skills for {target}; local tools may be required",
                 "author": {"name": "ryo246912"},
             })
             entries.append({"name": f"ryo-skills-{plugin}", "source": f"./plugins/{plugin}",
-                            "description": f"{group} skills for {target}; local tools may be required", "version": VERSION})
+                            "description": f"PR review, ticket analysis, planning and development skills for {target}; local tools may be required", "version": VERSION})
     # Build completely before swapping directories on the same filesystem.
     destination = ROOT / "plugins"
     replacement = stage / "plugins"

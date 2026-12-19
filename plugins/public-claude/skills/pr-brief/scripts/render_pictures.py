@@ -41,6 +41,7 @@ flow: 箱と矢印の図（データの流れ・状態遷移など）。nodes �
 """
 
 import html
+import re
 import sys
 from pathlib import Path
 
@@ -48,7 +49,7 @@ sys.path.insert(
     0, str(Path(__file__).resolve().parents[2] / "pr-code-structure-review" / "scripts")
 )
 
-from render_code_structure_review import link_urls, sanitize_url_text
+from render_code_structure_review import link_urls, url_spans
 
 esc = html.escape
 
@@ -62,6 +63,34 @@ GAP_Y = 28
 MIN_BOX_W = 108
 SIDE_BY_SIDE_MAX = 960
 STATUSES = ("same", "changed", "added", "removed")
+
+
+def plain_text(text: str) -> str:
+    def strip_markup(value):
+        for pattern in (r"`([^`]+)`", r"\*\*(.+?)\*\*", r"__(.+?)__", r"~~(.+?)~~",
+                        r"(?<!\*)\*([^*]+)\*(?!\*)", r"(?<![\w_])_([^_]+)_(?![\w_])"):
+            value = re.sub(pattern, r"\1", value)
+        return value
+
+    marker = "\0"
+    while marker in text:
+        marker += "\0"
+    out, values, pos = [], [], 0
+    for start, end, value in url_spans(text, plain_text=True):
+        out.append(text[pos:start])
+        # Markdown labels can contain formatting; URLs and masked values cannot.
+        if text[start] == "[":
+            label_end = text.index("](", start, end)
+            label = text[start + 1:label_end]
+            if value.startswith(label):
+                value = strip_markup(label) + value[len(label):]
+        out.append(f"{marker}{len(values)}{marker}")
+        values.append(value)
+        pos = end
+    result = strip_markup("".join(out) + text[pos:])
+    for index, value in enumerate(values):
+        result = result.replace(f"{marker}{index}{marker}", value)
+    return result
 
 
 def text_width(text: str, size: int = FONT) -> float:
@@ -416,8 +445,8 @@ def render_picture(spec: dict, index: int) -> str:
     caption = (
         f"<figcaption>{link_urls(spec['caption'])}</figcaption>" if spec.get("caption") else ""
     )
-    title = sanitize_url_text(spec["title"])
-    description = sanitize_url_text(spec.get("description") or spec.get("lead") or title)
+    title = plain_text(spec["title"])
+    description = plain_text(spec.get("description") or spec.get("lead") or title)
     steps_spec = spec.get("steps", [])
     if not isinstance(steps_spec, list) or not all(isinstance(step, str) for step in steps_spec):
         raise ValueError("steps は文字列の配列にする")

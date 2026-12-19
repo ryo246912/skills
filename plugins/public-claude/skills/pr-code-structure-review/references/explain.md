@@ -9,6 +9,8 @@ pr-code-structure-review skill の段階 2。選ばれた候補ごとに 1 枚�
 
 `code-structure-review.json` の書式は `<skill>/scripts/render_code_structure_review.py` の冒頭にある。先に読む。
 
+`pr-brief` から呼ばれた場合、本文中の HTML 生成・再生成は行わず、JSON の更新と `--check` による検証だけを行う。HTML の再生成は親の `pr-brief` に任せる。
+
 ## 1. 読む
 
 候補ごとに、範囲のコードと、それが呼ぶ・呼ばれる先（`git grep -n -w`）、テスト（同じ名前の `*.test.*`・`test_*.py`・`__tests__/`）を読む。

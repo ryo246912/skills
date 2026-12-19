@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from render_brief import inline, render_hunk
-from render_pictures import link_urls
+from render_pictures import link_urls, plain_text
 
 
 class InlineUrlTest(unittest.TestCase):
@@ -24,6 +24,36 @@ class InlineUrlTest(unittest.TestCase):
             inline("https://example.com/資料 を参照"),
         )
         self.assertIn('&quot;<a href="https://example.com/q">', inline('"https://example.com/q"'))
+
+    def test_unspaced_unicode_suffix_is_ambiguous_and_preserved(self):
+        # A trailing Japanese phrase cannot be distinguished from an IRI path.
+        # Authors must use whitespace or an explicit Markdown link boundary.
+        url = "https://example.com/aを参照"
+        self.assertEqual(inline(url), f'<a href="{url}">{url}</a>')
+        self.assertEqual(
+            inline("[資料](https://example.com/a)を参照"),
+            '<a href="https://example.com/a">資料</a>を参照',
+        )
+
+    def test_secret_assignment_after_prose_separator_is_redacted(self):
+        for separator in "、。・,;":
+            for fragment in ("?", "#"):
+                url = f"https://example.com/{fragment}b=1{separator}token=SECRET"
+                for renderer in (inline, link_urls, plain_text):
+                    with self.subTest(separator=separator, fragment=fragment, renderer=renderer):
+                        out = renderer(url)
+                        self.assertNotIn("SECRET", out)
+                        self.assertNotIn("<a ", out)
+                        self.assertIn("token=***", out)
+        self.assertNotIn("TAIL", plain_text("https://example.com/?token=SECRET、TAIL"))
+        self.assertNotIn("SECRET", plain_text("[資料](https://example.com/?b=1。%74oken=SECRET)"))
+
+    def test_picture_plain_text_strips_markup_but_preserves_urls(self):
+        self.assertEqual(plain_text("**太字** `code` _em_ ~~old~~"), "太字 code em old")
+        self.assertEqual(plain_text("**[**資料**](https://example.com/)**"), "資料")
+        self.assertEqual(plain_text("https://example.com/a_b_c/**path**"), "https://example.com/a_b_c/**path**")
+        out = plain_text("**注意** https://example.com/?token=SECRET")
+        self.assertEqual(out, "注意 https://example.com/?token=***")
 
     def test_markdown_link_is_linked_once(self):
         out = inline("[資料](https://example.com/doc)")
