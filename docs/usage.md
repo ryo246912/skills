@@ -7,9 +7,21 @@
 1. 正本を編集する。
 2. `mise run generate` で Claude / Codex 向けの plugin を生成する。
 3. ソースと生成物を一緒に commit し、PR を `main` へマージする。マージごとに patch を 1 つ上げた `vX.Y.Z` のタグと GitHub Release が自動で付く。minor / major を上げるときは手動でタグを付ける。
-4. dotfiles の `config/rulesync/skill-sources/<group>/rulesync.jsonc` の ref を更新し、`mise run skills:update` で lockfile を更新する。
+4. dotfiles の `mise.toml` にある、このリポジトリの固定 SHA を新しいコミットへ変更する。
 
-通常のインストールは dotfiles の `skills:sync` を使います。本文を dotfiles にコピーして編集しません。private グループは `DOTFILES_PRIVATE_SKILL_GROUPS=private,work3` で選択します。
+## 手元へのインストール
+
+dotfiles の `mise run skills:sync` を使います。固定 SHA で `~/Programming/private/skills` と `~/Programming/private/skills-private` を checkout し、Rulesync が `~/.claude/skills` と `~/.agents/skills` へ生成します。本文を dotfiles にコピーして編集しません。skills-private の `private` と `work3` も同じ同期で配置されます。
+
+| やること | 操作 |
+|---|---|
+| 初回配置・再同期 | `mise run skills:sync` |
+| スキル本体の変更 | このリポジトリで編集・commit・push |
+| 配布版の更新 | dotfiles の `mise.toml` の固定 SHA を変更し、`skills:sync` |
+| 個人設定の編集 | `mise run skills:config` |
+| スキルの削除 | このリポジトリから削除後、配置先を確認して手動で削除 |
+
+配置先は Rulesync の `delete: false` により、配布元にないファイルを削除しません。タグは Claude / Codex のクラウド登録で選ぶ目印で、dotfiles の同期には使いません。
 
 ## GitHub からクラウドへ登録
 
@@ -30,7 +42,9 @@ marketplace 登録だけではこれらは追加されません。各 SKILL.md �
 
 ## 個人設定
 
-`config.md` や `work3.md` の実データを公開スキルに追加しません。非公開の補助手順は skills-private の独立スキルとして管理してください。インストール先のファイルを変更した場合、dotfiles の同期はその変更を上書きせずエラーで止まります。
+`config.md` や `work3.md` の実データを公開スキルに追加しません。非公開の補助手順は skills-private の独立スキルとして管理してください。
+
+個人設定は、配置先の `config.md` などを `mise run skills:config` で選んで編集します。編集は即反映され、再同期は不要です。Claude 側と Codex 側の設定は別ファイルです。配布元にも存在する `SKILL.md` などを配置先で編集すると、次の同期で上書きされます。本体の変更はこのリポジトリへ反映してください。
 
 ## 参照
 
