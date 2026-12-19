@@ -18,10 +18,10 @@ class InlineUrlTest(unittest.TestCase):
         )
         self.assertIn('<a href="https://example.com/x">https://example.com/x</a>.', out)
 
-    def test_url_followed_by_japanese_or_quote_stops_there(self):
+    def test_international_url_and_quote_boundaries(self):
         self.assertIn(
-            '<a href="https://example.com/a">https://example.com/a</a>を参照',
-            inline("https://example.com/aを参照"),
+            '<a href="https://example.com/資料">https://example.com/資料</a> を参照',
+            inline("https://example.com/資料 を参照"),
         )
         self.assertIn('&quot;<a href="https://example.com/q">', inline('"https://example.com/q"'))
 

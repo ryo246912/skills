@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GROUPS = {'public': 'skills'}
+VERSION = '1.1.2'
 
 def write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -47,12 +48,12 @@ with tempfile.TemporaryDirectory(prefix=".build-", dir=ROOT) as temporary:
             destination = stage / "plugins" / plugin
             shutil.copytree(work / harness / "skills", destination / "skills")
             write_json(destination / ".claude-plugin" / "plugin.json", {
-                "name": f"ryo-skills-{plugin}", "version": "1.1.0",
+                "name": f"ryo-skills-{plugin}", "version": VERSION,
                 "description": f"{group} skills for {target}; local tools may be required",
                 "author": {"name": "ryo246912"},
             })
             entries.append({"name": f"ryo-skills-{plugin}", "source": f"./plugins/{plugin}",
-                            "description": f"{group} skills for {target}", "version": "1.1.0"})
+                            "description": f"{group} skills for {target}", "version": VERSION})
     # Every group is generated successfully before replacing checked-in packages.
     destination = ROOT / "plugins"
     if destination.exists():

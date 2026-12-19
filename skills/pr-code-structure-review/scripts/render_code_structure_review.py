@@ -211,6 +211,8 @@ def url_spans(text: str, *, plain_text: bool = False):
                 end = start + display_end
         url = text[start:end]
         pos = end + (label is not None)
+        if url in {"http://", "https://"}:
+            continue
         masked = mask_secrets(url)
         if label is not None:
             label = sanitize_url_text(label)

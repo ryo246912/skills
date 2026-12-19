@@ -11,7 +11,7 @@ argument-hint: <検索キーワード or 動画 URL or 動画 ID> [--limit N] [-
 
 ## 準備
 
-- `command -v agent-reach` で存在を確認する。未導入なら、この dotfiles の mise 管理ツールであることを伝え、`mise install 'pipx:git+https://github.com/Panniantong/Agent-Reach.git'` による導入を案内する。PyPI の同名パッケージは別物なので使わない。
+- `command -v agent-reach` で存在を確認する。未導入なら、`mise use --global 'pipx:git+https://github.com/Panniantong/Agent-Reach.git@v1.6.1'` による mise への登録・導入を案内する。PyPI の同名パッケージは別物なので使わない。
 - `agent-reach channels` で利用中バージョンのアクションと引数を確認する。以下は v1.6.1 の例。
 - YouTube は既定のチャネルで、検索・動画情報・字幕に API キーは不要。通常の検索では依存の追加・更新やログイン設定を自動で行わない。
 
@@ -34,7 +34,7 @@ agent-reach youtube subtitle 'https://www.youtube.com/watch?v=jNQXAC9IVRw' --lan
 
 - JSON の `ok` を確認する。`ok: true` の `items` から `title`、`url`、`author`、`published_at`、`text` と必要な `raw` を読む。検索時には公開日が欠けることがあるため、必要なら `read` で取得する。
 - `ok: false` は空の検索結果ではない。`error.code` と `error.hint` を確認する。`NEED_SETUP` / `NEED_LOGIN` なら不足する設定を伝え、取得済みの結果を残す。認証情報をチャットへ要求・表示しない。
-- `RATE_LIMITED` / `PLATFORM_BLOCKED` / `BUSY` では今回の取得を止める。別アカウント・バックエンドで回避しない。`TIMEOUT` / `UPSTREAM_BROKEN` は `agent-reach doctor --text` で状況を確認し、連続再試行や自動更新はしない。検証要求を、動画の公開範囲がログイン限定である根拠にしない。
+- `RATE_LIMITED` / `PLATFORM_BLOCKED` / `BUSY` では今回の取得を止める。別アカウント・バックエンドで回避しない。`TIMEOUT` / `UPSTREAM_BROKEN` は `agent-reach doctor --text` で状況を確認し、連続再試行や自動更新はしない。ログイン・ボット確認の要求を、動画の公開範囲がログイン限定である根拠にしない。
 
 ## 回答
 

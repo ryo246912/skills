@@ -2,8 +2,10 @@
 
 正本は `skills/<name>/SKILL.md` です。添付ファイルも同じディレクトリへ置きます。
 
+生成物の `plugins/` は直接編集しません。`mise run check` で再生成後の差分がないことを確認します。
+
 1. 正本を編集する。
-2. `mise run generate` で Claude / Codex 向けの plugin を生成する。
+2. リリース時は `scripts/generate.py` の `VERSION` を更新し、`mise run generate` で Claude / Codex 向けの plugin を生成する。
 3. ソースと生成物を一緒に commit し、リリースタグを付ける。
 4. dotfiles の `config/rulesync/skill-sources/<group>/rulesync.jsonc` の ref を更新し、`mise run skills:update` で lockfile を更新する。
 
@@ -16,7 +18,7 @@ Codex / ChatGPT は workspace の Admin → Plugins → Import marketplace か�
 `.claude-plugin/marketplace.json` は双方で取り込める形式です。同じグループの Claude / Codex 両方を同じサービスへ追加すると重複します。
 
 空のグループは marketplace に掲載しません。スキル追加後の generate で掲載されます。
-クラウド側の同期は dotfiles の lockfile と独立しています。Codex で import 元を指定するときはリリースタグを選び、更新時に同期を行います。
+クラウド側の同期は dotfiles の lockfile と独立しています。Codex で import 元を指定するときはリリースタグを選び、更新時は import 元の ref を新しいタグへ変更してから同期を行います。
 Claude の組織用 GitHub 同期は private / internal repo が対象です。public repo の個人用 marketplace 登録と区別してください。
 GitHub の非公開設定は workspace 内のアクセス制限を保証しません。非公開 plugin の利用対象はサービス側でも設定してください。
 
