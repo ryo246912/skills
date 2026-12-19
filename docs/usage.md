@@ -5,8 +5,8 @@
 生成物の `plugins/` は直接編集しません。`mise run check` で再生成後の差分がないことを確認します。
 
 1. 正本を編集する。
-2. リリース時は `scripts/generate.py` の `VERSION` を更新し、`mise run generate` で Claude / Codex 向けの plugin を生成する。
-3. ソースと生成物を一緒に commit し、リリースタグを付ける。
+2. `mise run generate` で Claude / Codex 向けの plugin を生成する。
+3. ソースと生成物を一緒に commit し、PR を `main` へマージする。マージごとに patch を 1 つ上げた `vX.Y.Z` のタグと GitHub Release が自動で付く。minor / major を上げるときは手動でタグを付ける。
 4. dotfiles の `config/rulesync/skill-sources/<group>/rulesync.jsonc` の ref を更新し、`mise run skills:update` で lockfile を更新する。
 
 通常のインストールは dotfiles の `skills:sync` を使います。本文を dotfiles にコピーして編集しません。private グループは `DOTFILES_PRIVATE_SKILL_GROUPS=private,work3` で選択します。
