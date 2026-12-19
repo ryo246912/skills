@@ -9,8 +9,5 @@
     ]
   },
   "global": false,
-  "delete": false,
-  "inputRoots": [
-    "."
-  ]
+  "delete": false
 }

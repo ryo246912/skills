@@ -1,36 +1,33 @@
-# スキルの管理と配布
+# 自作スキルの管理と配布
 
-正本は `skills/<name>/SKILL.md` です。添付ファイルも同じディレクトリへ置きます。
+正本は `.rulesync/skills/`。dotfiles から移した汎用の自作 skill 29 件を管理する。`pr-verify-dotfiles` などプロジェクト専用 skill は対象リポジトリに残す。
 
-1. 正本を編集する。
-2. `mise run generate` で Claude / Codex 向けの plugin を生成する。
-3. ソースと生成物を一緒に commit し、リリースタグを付ける。
-4. dotfiles の `config/rulesync/skill-sources/<group>/rulesync.jsonc` の ref を更新し、`mise run skills:update` で lockfile を更新する。
+## 編集
 
-通常のインストールは dotfiles の `skills:sync` を使います。本文を dotfiles にコピーして編集しません。private グループは `DOTFILES_PRIVATE_SKILL_GROUPS=private,work3` で選択します。
+1. `.rulesync/skills/<name>/` のソースを変更する。
+2. `mise run generate` で `plugins/claude/skills/` と `plugins/codex/skills/` を再生成する。
+3. ソースと生成物を一緒に commit する。生成物を直接編集しない。
 
-## GitHub からクラウドへ登録
+Rulesync は mise.toml のバージョンに固定する。`claudecode.argument-hint` と `codexcli.policy` はそれぞれの生成先に保持する。生成処理は一時ディレクトリで実行し、ホームへ配置しない。
 
-Claude の Plugins → Add marketplace → Add from repository に、この GitHub リポジトリを指定し、末尾が `-claude` の plugin を選びます。
-Codex / ChatGPT は workspace の Admin → Plugins → Import marketplace から登録し、末尾が `-codex` の plugin を選びます。管理権限・対応するプラン・GitHub の read 権限が必要です。
-`.claude-plugin/marketplace.json` は双方で取り込める形式です。同じグループの Claude / Codex 両方を同じサービスへ追加すると重複します。
+## ローカル
 
-空のグループは marketplace に掲載しません。スキル追加後の generate で掲載されます。
-クラウド側の同期は dotfiles の lockfile と独立しています。Codex で import 元を指定するときはリリースタグを選び、更新時に同期を行います。
-Claude の組織用 GitHub 同期は private / internal repo が対象です。public repo の個人用 marketplace 登録と区別してください。
-GitHub の非公開設定は workspace 内のアクセス制限を保証しません。非公開 plugin の利用対象はサービス側でも設定してください。
+dotfiles の `apm/apm.yml` からこのリポジトリの2つの plugin を取り込む。Claude 用を claude、Codex 用を codex/cursor に限定し、同じ skill を二重に配置しない。APM lockfile に commit と content hash を固定する。
 
-## 実行環境
+private リポジトリの read 権限がある GitHub 認証が必要。APM で利用できる GitHub token を環境へ渡す。token を manifest や skill に書かない。
 
-`planning`、`memo`、レビュー手順なども、必要なファイルや GitHub 接続がある環境で使います。
-`host` / `tmux` / `android-debug` / `chrome-capture` はホスト、Mac、USB、ブラウザ等の環境が必要です。`delegate` / `delegate-list` は T3 のツール、検索系は Agent-Reach 等の接続が必要です。
-marketplace 登録だけではこれらは追加されません。各 SKILL.md の前提条件を満たすものだけ有効にしてください。クラウド UI での登録・実行は別途実環境で確認します。
+## Claude Web
 
-## 個人設定
+Customize → Plugins → Add → Add marketplace → Add from a repository から `ryo246912/skills` を登録し、`ryo-skills` を追加する。アカウントの GitHub 連携に、この private リポジトリへのアクセス権が必要。
 
-`config.md` や `work3.md` の実データを公開スキルに追加しません。非公開の補助手順は skills-private の独立スキルとして管理してください。インストール先のファイルを変更した場合、dotfiles の同期はその変更を上書きせずエラーで止まります。
+marketplace は `.claude-plugin/marketplace.json`、Claude plugin は `plugins/claude/.claude-plugin/plugin.json` で定義する。組織の GitHub 自動同期を使う場合、plugin の version を上げて default branch へ PR を merge する。個人アカウントでの自動更新条件は未検証。
 
-## 参照
+Web への登録でローカルの CLI・ファイル・MCP 接続が使えるようにはならない。`android-debug`、`tmux`、`pr-fix` などは実行環境が必要。Web での各 skill の実行は未検証。
 
-- [Claude plugins](https://support.claude.com/en/articles/13837440-use-plugins-in-claude)
-- [Codex marketplace import](https://learn.chatgpt.com/docs/enterprise/plugin-management)
+## 環境固有のデータ
+
+実際の接続先・認証情報・レビュー設定は commit しない。`config.example.md` や `work3.md.example` だけを管理する。dotfiles の `apm:install` / `apm:ci` は `apm:deploy` 経由で個人設定を退避・復元する。対象は動作確認 skill の `config.md` と `lessons/`、統合レビュー skill の `SKILL.md` 以外のルート Markdown。直接の `apm install -g` はこの保護を通らないため、先に個人設定を退避する。
+
+## 検証
+
+`mise run check` でソースから再生成して差分がないことを確かめる。既存の Python tests は各 skill の `tests/` で実行する。

@@ -1,3 +1,3 @@
-# Agent skills
+# Personal agent skills
 
-Reusable public skills by ryo246912. Sources live in `skills/`; generated Claude and Codex packages live in `plugins/`.
+Private source repository for reusable skills by ryo246912.

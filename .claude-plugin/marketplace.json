@@ -5,16 +5,10 @@
   },
   "plugins": [
     {
-      "name": "ryo-skills-public-claude",
-      "source": "./plugins/public-claude",
-      "description": "public skills for claude",
-      "version": "1.1.0"
-    },
-    {
-      "name": "ryo-skills-public-codex",
-      "source": "./plugins/public-codex",
-      "description": "public skills for codex",
-      "version": "1.1.0"
+      "name": "ryo-skills",
+      "source": "./plugins/claude",
+      "description": "Personal reusable agent skills",
+      "version": "1.0.0"
     }
   ]
 }
