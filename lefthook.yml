@@ -1,0 +1,12 @@
+pre-commit:
+  jobs:
+    - name: generate
+      glob:
+        - "skills/**"
+        - "scripts/generate.py"
+      run: mise run generate && git add plugins .claude-plugin
+
+pre-push:
+  jobs:
+    - name: check
+      run: mise run check

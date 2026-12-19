@@ -5,7 +5,7 @@
 生成物の `plugins/` は直接編集しません。`mise run check` で再生成後の差分がないことを確認します。
 
 1. 正本を編集する。
-2. `mise run generate` で Claude / Codex 向けの plugin を生成する。
+2. `mise run generate` で Claude / Codex 向けの plugin を生成する。`lefthook install` を一度実行すると、`skills/` か `scripts/generate.py` を commit するときに自動で生成して stage する。
 3. ソースと生成物を一緒に commit し、PR を `main` へマージする。マージごとに patch を 1 つ上げた `vX.Y.Z` のタグと GitHub Release が自動で付く。minor / major を上げるときは手動でタグを付ける。
 4. dotfiles の `mise.toml` にある、このリポジトリの固定 SHA を新しいコミットへ変更する。
 
