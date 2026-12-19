@@ -1,33 +1,65 @@
-# 自作スキルの管理と配布
+# スキルの管理と配布
 
-正本は `.rulesync/skills/`。dotfiles から移した汎用の自作 skill 29 件を管理する。`pr-verify-dotfiles` などプロジェクト専用 skill は対象リポジトリに残す。
+正本は `skills/<name>/SKILL.md` です。添付ファイルも同じディレクトリへ置きます。
 
-## 編集
+生成物の `plugins/` は直接編集しません。`mise run check` で再生成後の差分がないことを確認します。
 
-1. `.rulesync/skills/<name>/` のソースを変更する。
-2. `mise run generate` で `plugins/claude/skills/` と `plugins/codex/skills/` を再生成する。
-3. ソースと生成物を一緒に commit する。生成物を直接編集しない。
+1. 正本を編集する。
+2. `mise run generate` で Claude / Codex 向けの plugin を生成する。`lefthook install` を一度実行すると、`skills/` か `scripts/generate.py` を commit するときに自動で生成して stage する。
+3. ソースと生成物を一緒に commit し、PR を `main` へマージする。マージごとに patch を 1 つ上げた `vX.Y.Z` のタグと GitHub Release が自動で付く。minor / major を上げるときは手動でタグを付ける。
+4. dotfiles の `mise.toml` にある、このリポジトリの固定 SHA を新しいコミットへ変更する。
 
-Rulesync は mise.toml のバージョンに固定する。`claudecode.argument-hint` と `codexcli.policy` はそれぞれの生成先に保持する。生成処理は一時ディレクトリで実行し、ホームへ配置しない。
+## 手元へのインストール
 
-## ローカル
+dotfiles の `mise run skills:sync` を使います。固定 SHA で `~/Programming/private/skills` と `~/Programming/private/skills-private` を checkout し、Rulesync が `~/.claude/skills` と `~/.agents/skills` へ生成します。本文を dotfiles にコピーして編集しません。skills-private の `private` と `work3` も同じ同期で配置されます。
 
-dotfiles の `apm/apm.yml` からこのリポジトリの2つの plugin を取り込む。Claude 用を claude、Codex 用を codex/cursor に限定し、同じ skill を二重に配置しない。APM lockfile に commit と content hash を固定する。
+| やること | 操作 |
+|---|---|
+| 初回配置・再同期 | `mise run skills:sync` |
+| スキル本体の変更 | このリポジトリで編集・commit・push |
+| 配布版の更新 | dotfiles の `mise.toml` の固定 SHA を変更し、`skills:sync` |
+| 個人設定の編集 | `mise run skills:config` |
+| スキルの削除 | このリポジトリから削除後、配置先を確認して手動で削除 |
 
-private リポジトリの read 権限がある GitHub 認証が必要。APM で利用できる GitHub token を環境へ渡す。token を manifest や skill に書かない。
+配置先は Rulesync の `delete: false` により、配布元にないファイルを削除しません。タグは Claude / Codex のクラウド登録で選ぶ目印で、dotfiles の同期には使いません。
 
-## Claude Web
+## GitHub からクラウドへ登録
 
-Customize → Plugins → Add → Add marketplace → Add from a repository から `ryo246912/skills` を登録し、`ryo-skills` を追加する。アカウントの GitHub 連携に、この private リポジトリへのアクセス権が必要。
+Claude の Plugins → Add marketplace → Add from repository に、この GitHub リポジトリを指定し、末尾が `-claude` の plugin を選びます。
+Codex / ChatGPT は workspace の Admin → Plugins → Import marketplace から登録し、末尾が `-codex` の plugin を選びます。管理権限・対応するプラン・GitHub の read 権限が必要です。
+`.claude-plugin/marketplace.json` は双方で取り込める形式です。同じグループの Claude / Codex 両方を同じサービスへ追加すると重複します。
 
-marketplace は `.claude-plugin/marketplace.json`、Claude plugin は `plugins/claude/.claude-plugin/plugin.json` で定義する。組織の GitHub 自動同期を使う場合、plugin の version を上げて default branch へ PR を merge する。個人アカウントでの自動更新条件は未検証。
+空のグループは marketplace に掲載しません。スキル追加後の generate で掲載されます。
+クラウド側の同期は dotfiles の lockfile と独立しています。Codex で import 元を指定するときはリリースタグを選び、更新時は import 元の ref を新しいタグへ変更してから同期を行います。
+Claude の組織用 GitHub 同期は private / internal repo が対象です。public repo の個人用 marketplace 登録と区別してください。
+GitHub の非公開設定は workspace 内のアクセス制限を保証しません。非公開 plugin の利用対象はサービス側でも設定してください。
 
-Web への登録でローカルの CLI・ファイル・MCP 接続が使えるようにはならない。`android-debug`、`tmux`、`pr-fix` などは実行環境が必要。Web での各 skill の実行は未検証。
+## 実行環境
 
-## 環境固有のデータ
+`planning`、`memo`、レビュー手順なども、必要なファイルや GitHub 接続がある環境で使います。
+`host` / `tmux` / `android-debug` / `chrome-capture` はホスト、Mac、USB、ブラウザ等の環境が必要です。`delegate` / `delegate-list` は T3 のツール、検索系は Agent-Reach 等の接続が必要です。
+marketplace 登録だけではこれらは追加されません。各 SKILL.md の前提条件を満たすものだけ有効にしてください。クラウド UI での登録・実行は別途実環境で確認します。
 
-実際の接続先・認証情報・レビュー設定は commit しない。`config.example.md` や `work3.md.example` だけを管理する。dotfiles の `apm:install` / `apm:ci` は `apm:deploy` 経由で個人設定を退避・復元する。対象は動作確認 skill の `config.md` と `lessons/`、統合レビュー skill の `SKILL.md` 以外のルート Markdown。直接の `apm install -g` はこの保護を通らないため、先に個人設定を退避する。
+## 個人設定
 
-## 検証
+`config.md` や `work3.md` の実データを公開スキルに追加しません。非公開の補助手順は skills-private の独立スキルとして管理してください。
 
-`mise run check` でソースから再生成して差分がないことを確かめる。既存の Python tests は各 skill の `tests/` で実行する。
+個人設定は、配置先の `config.md` などを `mise run skills:config` で選んで編集します。編集は即反映され、再同期は不要です。Claude 側と Codex 側の設定は別ファイルです。配布元にも存在する `SKILL.md` などを配置先で編集すると、次の同期で上書きされます。本体の変更はこのリポジトリへ反映してください。
+
+## 参照
+
+- [Claude plugins](https://support.claude.com/en/articles/13837440-use-plugins-in-claude)
+- [Codex marketplace import](https://learn.chatgpt.com/docs/enterprise/plugin-management)
+
+## 設定例と Git の除外
+
+設定例は正本と生成 plugin の両方で追跡・配布します。
+
+| 設定例 | 個人用のコピー先 |
+| --- | --- |
+| `skills/pr-behavior-review/config.example.md` | 同じディレクトリの `config.md` |
+| `skills/pr-author-all-review/work3.md.example` | 同じディレクトリの `work3.md` |
+
+リポジトリの `.gitignore` は `config.md`、作者・レビュアー向け統合レビューの環境別 Markdown（`SKILL.md` と example を除く）、`pr-behavior-review/lessons/`、ルートの `.pr-reviewer-artifacts/` を除外します。スキルの除外規則は `skills/` と `plugins/` の双方に適用します。`*.example.md`・`*.md.example` は公開可能な雛形だけを置き、実際の値を記入しません。
+
+この除外は利用者の global ignore 設定に依存しません。生成処理も `.gitignore` に合致する添付ファイルを配布対象から除きます。すでに追跡済みの個人設定は Git が自動で追跡解除しないため、追加前に `git check-ignore --no-index -v <path>` と staged diff を確認してください。

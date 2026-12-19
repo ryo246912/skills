@@ -1,7 +1,18 @@
+# Python execution caches
 __pycache__/
 *.pyc
-.rulesync/skills/pr-author-all-review/*.md
-!.rulesync/skills/pr-author-all-review/SKILL.md
-.rulesync/skills/pr-reviewer-all-review/*.md
-!.rulesync/skills/pr-reviewer-all-review/SKILL.md
+
+# Personal settings in both sources and generated plugin copies.
 **/config.md
+**/pr-author-all-review/*.md
+!**/pr-author-all-review/SKILL.md
+**/pr-reviewer-all-review/*.md
+!**/pr-reviewer-all-review/SKILL.md
+
+# Keep distributable templates, including both naming conventions.
+!**/*.example.md
+!**/*.md.example
+
+# Locally collected behavior-review knowledge and report artifacts.
+**/pr-behavior-review/lessons/
+/.pr-reviewer-artifacts/

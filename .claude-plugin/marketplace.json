@@ -5,10 +5,14 @@
   },
   "plugins": [
     {
-      "name": "ryo-skills",
-      "source": "./plugins/claude",
-      "description": "Personal reusable agent skills",
-      "version": "1.0.0"
+      "name": "ryo-skills-public-claude",
+      "source": "./plugins/public-claude",
+      "description": "PR review, ticket analysis, planning and development skills for claude; local tools may be required"
+    },
+    {
+      "name": "ryo-skills-public-codex",
+      "source": "./plugins/public-codex",
+      "description": "PR review, ticket analysis, planning and development skills for codex; local tools may be required"
     }
   ]
 }
