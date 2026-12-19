@@ -46,6 +46,8 @@ class InlineUrlTest(unittest.TestCase):
                         self.assertNotIn("<a ", out)
                         self.assertIn("token=***", out)
         self.assertNotIn("TAIL", plain_text("https://example.com/?token=SECRET、TAIL"))
+        for renderer in (inline, link_urls, plain_text):
+            self.assertNotIn("abc", renderer("https://example.com/?token、x=abc"))
         self.assertNotIn("SECRET", plain_text("[資料](https://example.com/?b=1。%74oken=SECRET)"))
 
     def test_picture_plain_text_strips_markup_but_preserves_urls(self):
