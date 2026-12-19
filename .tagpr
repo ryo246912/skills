@@ -1,5 +1,0 @@
-[tagpr]
-	vPrefix = true
-	releaseBranch = main
-	versionFile = .claude-plugin/marketplace.json
-	release = true
