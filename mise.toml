@@ -1,22 +1,10 @@
 [tools]
-"github:dyoshikawa/rulesync" = "v43.18.2"
+"github:dyoshikawa/rulesync" = "v43.20.0"
 
 [tasks.generate]
-description = "Generate Claude and Codex skill packages from Rulesync sources"
-run = '''
-set -euo pipefail
-build_dir=$(mktemp -d)
-trap 'rm -rf "$build_dir"' EXIT
-rulesync generate --output-roots "$build_dir"
-for pair in 'claude .claude' 'codex .agents'; do
-  read -r target harness <<< "$pair"
-  rm -rf "plugins/$target/skills"
-  cp -R "$build_dir/$harness/skills" "plugins/$target/skills"
-done
-'''
-shell = "bash -c"
+description = "Generate native skill packages without writing to HOME"
+run = "python3 scripts/generate.py"
 
 [tasks.check]
-depends     = ["generate"]
-description = "Verify generated packages match their sources"
-run         = 'test -z "$(git status --porcelain -- plugins)"'
+depends = ["generate"]
+run = 'test -z "$(git status --porcelain -- plugins .claude-plugin)"'
