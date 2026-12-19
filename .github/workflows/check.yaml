@@ -28,3 +28,6 @@ jobs:
 
       - name: Verify generated packages match sources
         run: mise run check
+
+      - name: Run skill tests
+        run: mise run test
