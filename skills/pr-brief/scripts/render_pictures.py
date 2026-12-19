@@ -68,7 +68,7 @@ STATUSES = ("same", "changed", "added", "removed")
 def plain_text(text: str) -> str:
     def strip_markup(value):
         for pattern in (r"`([^`]+)`", r"\*\*(.+?)\*\*", r"__(.+?)__", r"~~(.+?)~~",
-                        r"(?<!\*)\*([^*]+)\*(?!\*)", r"(?<![\w_])_([^_]+)_(?![\w_])"):
+                        r"(?<!\*)\*(?=\S)([^*]*[^*\s])\*(?!\*)", r"(?<![\w_])_(?=\S)([^_]*[^_\s])_(?![\w_])"):
             value = re.sub(pattern, r"\1", value)
         return value
 

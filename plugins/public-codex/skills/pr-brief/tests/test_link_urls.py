@@ -50,6 +50,7 @@ class InlineUrlTest(unittest.TestCase):
 
     def test_picture_plain_text_strips_markup_but_preserves_urls(self):
         self.assertEqual(plain_text("**太字** `code` _em_ ~~old~~"), "太字 code em old")
+        self.assertEqual(plain_text("5 * 3 * 2 と a _ b _ c"), "5 * 3 * 2 と a _ b _ c")
         self.assertEqual(plain_text("**[**資料**](https://example.com/)**"), "資料")
         self.assertEqual(plain_text("https://example.com/a_b_c/**path**"), "https://example.com/a_b_c/**path**")
         out = plain_text("**注意** https://example.com/?token=SECRET")
