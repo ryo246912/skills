@@ -6,7 +6,7 @@
 
 1. 正本を編集する。
 2. `mise run generate` で Claude / Codex 向けの plugin を生成する。
-3. ソースと生成物を一緒に commit し、PR を `main` へマージする。マージごとに patch を 1 つ上げた `vX.Y.Z` のタグと GitHub Release が自動で付く。minor / major を上げるときは手動でタグを付ける。
+3. ソースと生成物を一緒に commit し、PR を `main` へマージする。マージごとに番号を 1 つ上げた `v1`、`v2` のようなタグと GitHub Release が自動で付く。
 4. dotfiles の `mise.toml` にある、このリポジトリの固定 SHA を新しいコミットへ変更する。
 
 ## 手元へのインストール
