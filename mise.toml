@@ -1,5 +1,5 @@
 [tools]
-"github:dyoshikawa/rulesync" = "v43.20.0"
+"github:dyoshikawa/rulesync" = "v43.20.1"
 "aqua:evilmartians/lefthook" = "2.3.3"
 
 [tasks.generate]
