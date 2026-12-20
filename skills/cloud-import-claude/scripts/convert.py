@@ -23,7 +23,7 @@ def text_of(message):
         block.get("text", "")
         for block in (message.get("content") or [])
         if block.get("type") == "text" and block.get("text")
-    ).strip()
+    )
 
 
 def publish(temporary, path):
@@ -57,7 +57,7 @@ def publish(temporary, path):
 def convert(conversation, project, cwd):
     sid = conversation["uuid"]
     # 入力値をファイル名に使うため、出力先の外を指せない UUID に限定する。
-    uuid.UUID(sid)
+    sid = str(uuid.UUID(sid))
     path = project / f"{sid}.jsonl"
     if path.exists():
         return 0
@@ -69,7 +69,7 @@ def convert(conversation, project, cwd):
     parent = None
     for message in conversation["chat_messages"]:
         text = text_of(message)
-        if not text:
+        if not text.strip():
             continue
         sender = message["sender"]
         if sender not in ("human", "assistant"):
@@ -101,21 +101,29 @@ def convert(conversation, project, cwd):
     ).timestamp()
     project.mkdir(parents=True, exist_ok=True)
     # 完成したファイルだけを公開し、同時作成された既存セッションも上書きしない。
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=project,
-                                     prefix=".import-", delete=False) as output:
-        temporary = Path(output.name)
-        try:
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=project,
+                                         prefix=".import-", delete=False) as output:
+            temporary = Path(output.name)
             for line in lines:
                 output.write(json.dumps(line, ensure_ascii=False) + "\n")
-            output.close()
-            os.utime(temporary, (timestamp, timestamp))
-            try:
-                publish(temporary, path)
-            except FileExistsError:
-                return 0
-        finally:
-            temporary.unlink(missing_ok=True)
+        os.utime(temporary, (timestamp, timestamp))
+        try:
+            publish(temporary, path)
+        except FileExistsError:
+            return 0
+    finally:
+        if temporary is not None:
+            cleanup(temporary)
     return count
+
+
+def cleanup(temporary):
+    try:
+        temporary.unlink(missing_ok=True)
+    except OSError:
+        print(f"warning: temporary file cleanup failed: {temporary}", file=sys.stderr)
 
 
 def main():
@@ -127,9 +135,12 @@ def main():
     mode.add_argument("--uuid", help="試験変換する会話の UUID")
     mode.add_argument("--all", action="store_true", help="全会話を変換する")
     args = parser.parse_args()
+    if sys.version_info < (3, 9):
+        parser.error("Python 3.9 or later is required")
     cwd = args.cwd.expanduser()
     if not cwd.is_absolute() or not cwd.is_dir():
         parser.error("cwd must be an existing absolute directory")
+    cwd = cwd.resolve()
     config_dir = args.config_dir.expanduser().absolute()
     if config_dir.exists() and not config_dir.is_dir():
         parser.error("config_dir must be a directory")
@@ -141,7 +152,7 @@ def main():
     project = config_dir / "projects" / slug
     if args.uuid is not None:
         try:
-            uuid.UUID(args.uuid)
+            args.uuid = uuid.UUID(args.uuid)
         except ValueError:
             parser.error("--uuid must be a nonempty valid UUID")
     try:
@@ -150,7 +161,14 @@ def main():
         if not isinstance(data, list):
             parser.error("source must contain a conversation array")
         if args.uuid is not None:
-            data = [c for c in data if c["uuid"] == args.uuid]
+            selected = []
+            for conversation in data:
+                try:
+                    if uuid.UUID(conversation["uuid"]) == args.uuid:
+                        selected.append(conversation)
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    continue  # 選択外の不正レコードは --all の会話単位の失敗で報告する。
+            data = selected
             if not data:
                 parser.error("requested UUID was not found")
     except (ValueError, KeyError, TypeError, AttributeError):

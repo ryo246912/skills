@@ -71,7 +71,9 @@ cd "$import_cwd"
 CODEX_HOME="$codex_home" codex resume "$local_thread_id"
 ```
 
-取り込みの完了は API の成功だけで判断しない。履歴の表示と、取り込んだ発言を踏まえた応答を確認する。
+API の保存成功と、通常 UI の履歴表示を区別して報告する。注入内容はモデル用の文脈で、過去ターンとして表示されるとは限らない。
+再開時の文脈引き継ぎは合成データとローカル模擬モデルで検証できる。
+実会話を踏まえた応答の確認は、利用者が応答生成も求めた場合だけ行う。
 会話本文は次のモデルリクエストに含まれるため、取り込みだけの依頼なら再開方法を渡し、応答を生成しない。
 認証切れや画面操作ができない場合は確認できた範囲を明記する。
 API で model-visible な文脈が保存されても、過去の発言が UI の通常の turn と同じ形で表示されるとは限らない。
@@ -81,3 +83,5 @@ API で model-visible な文脈が保存されても、過去の発言が UI の
 
 API の根拠: [Codex App Server](https://learn.chatgpt.com/docs/app-server) の `thread/inject_items`。
 Cloud タスクの通常の継続方法: [Cloud environments](https://learn.chatgpt.com/docs/environments/cloud-environments)。
+
+補助スクリプトは macOS / Linux 向け。POSIX のプロセスグループで app-server と子孫を停止するため、ネイティブ Windows は対象外。

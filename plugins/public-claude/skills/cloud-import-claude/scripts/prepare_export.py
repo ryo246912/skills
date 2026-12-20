@@ -13,7 +13,7 @@ import zlib
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from convert import publish
+from convert import publish, cleanup
 
 
 def conversation_files(manifest):
@@ -44,40 +44,54 @@ def conversation_files(manifest):
     return selected
 
 
-def prepare(files, downloads, output):
+def read_parts(files, downloads):
     conversations = []
     seen = set()
     for item in files:
-        # extractall は使わず、必要な JSON だけを読む。ZIP 内のパスを出力先に使わない。
-        with zipfile.ZipFile(downloads / item["filename"]) as archive:
-            members = [info for info in archive.infolist()
-                       if not info.is_dir() and re.fullmatch(
-                           r"conversations(?:-[0-9]+)?\.json", Path(info.filename).name)]
-            if not members:
-                raise ValueError("conversation JSON missing from a ZIP")
-            for member in members:
-                with archive.open(member) as stream:
-                    data = json.load(stream)
-                if not isinstance(data, list):
-                    raise ValueError("conversation JSON must be an array")
-                for conversation in data:
-                    if not isinstance(conversation, dict) or not isinstance(conversation.get("chat_messages"), list):
-                        raise ValueError("invalid conversation record")
-                    sid = str(uuid.UUID(conversation["uuid"]))
-                    if sid in seen:
-                        raise ValueError("duplicate conversation UUID across export parts")
-                    seen.add(sid)
-                    conversations.append(conversation)
-    # 全パートを読めた場合だけ公開し、元データも既存の出力も上書きしない。
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent,
-                                     prefix=".export-", delete=False) as stream:
-        temporary = Path(stream.name)
         try:
+            read_part(item, downloads, conversations, seen)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, zipfile.BadZipFile, RuntimeError, EOFError, zlib.error):
+            print(f"Failed conversation ZIP: {item['filename']}", file=sys.stderr)
+            raise
+    return conversations
+
+
+def read_part(item, downloads, conversations, seen):
+    # extractall は使わず、必要な JSON だけを読む。ZIP 内のパスを出力先に使わない。
+    with zipfile.ZipFile(downloads / item["filename"]) as archive:
+        members = [info for info in archive.infolist()
+                   if not info.is_dir() and re.fullmatch(
+                       r"conversations(?:-[0-9]+)?\.json", Path(info.filename).name)]
+        if not members:
+            raise ValueError("conversation JSON missing from a ZIP")
+        for member in members:
+            with archive.open(member) as stream:
+                data = json.load(stream)
+            if not isinstance(data, list):
+                raise ValueError("conversation JSON must be an array")
+            for conversation in data:
+                if not isinstance(conversation, dict) or not isinstance(conversation.get("chat_messages"), list):
+                    raise ValueError("invalid conversation record")
+                sid = str(uuid.UUID(conversation["uuid"]))
+                if sid in seen:
+                    raise ValueError("duplicate conversation UUID across export parts")
+                seen.add(sid)
+                conversations.append({**conversation, "uuid": sid})
+
+
+def prepare(files, downloads, output):
+    conversations = read_parts(files, downloads)
+    # 全パートを読めた場合だけ公開し、元データも既存の出力も上書きしない。
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent,
+                                         prefix=".export-", delete=False) as stream:
+            temporary = Path(stream.name)
             json.dump(conversations, stream, ensure_ascii=False)
-            stream.close()
-            publish(temporary, output)
-        finally:
-            temporary.unlink(missing_ok=True)
+        publish(temporary, output)
+    finally:
+        if temporary is not None:
+            cleanup(temporary)
     return len(conversations)
 
 
@@ -88,6 +102,8 @@ def main():
     parser.add_argument("--downloads", type=Path, help="ブラウザで保存した ZIP のディレクトリ")
     parser.add_argument("--output", type=Path, help="新しく作る conversations.json（既存なら拒否）")
     args = parser.parse_args()
+    if sys.version_info < (3, 9):
+        parser.error("Python 3.9 or later is required")
     if not args.list and (args.downloads is None or args.output is None):
         parser.error("--downloads and --output are required unless --list is used")
     try:

@@ -6,8 +6,11 @@ import argparse
 import json
 import os
 import queue
+import shlex
 import signal
 import subprocess
+import sys
+import uuid
 import threading
 import time
 from pathlib import Path
@@ -23,6 +26,7 @@ def message_items(data):
         role, text = message["role"], message["content"]
         if role not in ("user", "assistant") or not isinstance(text, str):
             raise ValueError("messages must contain user/assistant roles and string content")
+        text.encode("utf-8")
         if text.strip():
             items.append({"type": "message", "role": role, "content": [{
                 "type": "input_text" if role == "user" else "output_text", "text": text,
@@ -30,6 +34,16 @@ def message_items(data):
     if not items:
         raise ValueError("no nonempty messages")
     return items
+
+
+def receive(responses, deadline):
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise queue.Empty
+    response = responses.get(timeout=remaining)
+    if time.monotonic() >= deadline:
+        raise queue.Empty
+    return response
 
 
 def import_history(items, cwd, codex_home):
@@ -40,59 +54,63 @@ def import_history(items, cwd, codex_home):
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
         text=True, encoding="utf-8", start_new_session=True,
     )
-    responses = queue.Queue()
-
-    def read_responses():
-        try:
-            for line in process.stdout:
-                responses.put(line)
-        except (OSError, UnicodeError):
-            pass  # RPC 側が終了通知を受けて、本文を含まないエラーを報告する。
-        finally:
-            responses.put(None)
-
-    reader = threading.Thread(target=read_responses, daemon=True)
-    reader.start()
-    request_id = 0
-
-    def send(payload, deadline):
-        completed = queue.Queue()
-
-        def write_request():
-            try:
-                process.stdin.write(payload)
-                process.stdin.flush()
-                completed.put(None)
-            except (OSError, ValueError):
-                completed.put("app-server input closed before sending")
-
-        writer = threading.Thread(target=write_request, daemon=True)
-        writer.start()
-        error = completed.get(timeout=max(0, deadline - time.monotonic()))
-        if error:
-            raise RuntimeError(error)
-
-    def rpc(method, params):
-        nonlocal request_id
-        request_id += 1
-        deadline = time.monotonic() + 30
-        send(json.dumps({
-            "id": request_id, "method": method, "params": params,
-        }, ensure_ascii=False) + "\n", deadline)
-        while True:
-            line = responses.get(timeout=max(0, deadline - time.monotonic()))
-            if line is None:
-                raise RuntimeError("app-server exited before replying")
-            response = json.loads(line)
-            if response.get("id") != request_id:
-                continue
-            if "error" in response:
-                # サーバーのエラーに元の会話が含まれ得るので、そのまま表示しない。
-                raise RuntimeError(f"{method} failed (code {response['error'].get('code')})")
-            return response["result"]
-
     thread_id = None
+    reader = None
     try:
+        responses = queue.Queue()
+
+        def read_responses():
+            try:
+                for line in process.stdout:
+                    responses.put(line)
+            except (OSError, UnicodeError):
+                pass  # RPC 側が終了通知を受けて、本文を含まないエラーを報告する。
+            finally:
+                responses.put(None)
+
+        reader = threading.Thread(target=read_responses, daemon=True)
+        reader.start()
+        request_id = 0
+
+        def send(payload, deadline):
+            completed = queue.Queue()
+
+            def write_request():
+                try:
+                    process.stdin.write(payload)
+                    process.stdin.flush()
+                    completed.put(None)
+                except (OSError, ValueError):
+                    completed.put("app-server input closed before sending")
+
+            writer = threading.Thread(target=write_request, daemon=True)
+            writer.start()
+            error = receive(completed, deadline)
+            if error:
+                raise RuntimeError(error)
+
+        def rpc(method, params):
+            nonlocal request_id
+            request_id += 1
+            deadline = time.monotonic() + 30
+            send(json.dumps({
+                "id": request_id, "method": method, "params": params,
+            }, ensure_ascii=False) + "\n", deadline)
+            while True:
+                line = receive(responses, deadline)
+                if line is None:
+                    raise RuntimeError("app-server exited before replying")
+                response = json.loads(line)
+                if response.get("id") != request_id:
+                    continue
+                if "error" in response:
+                    # サーバーのエラーに元の会話が含まれ得るので、そのまま表示しない。
+                    code = response["error"]["code"]
+                    if type(code) is not int:
+                        raise ValueError("invalid error code")
+                    raise RuntimeError(f"{method} failed (code {code})")
+                return response["result"]
+
         rpc("initialize", {"clientInfo": {
             "name": "cloud-import-codex", "version": "1.0.0",
         }})
@@ -101,18 +119,18 @@ def import_history(items, cwd, codex_home):
             "cwd": str(cwd), "approvalPolicy": "never", "sandbox": "read-only",
             "ephemeral": False,
         })
-        thread_id = result["thread"]["id"]
+        thread_id = str(uuid.UUID(result["thread"]["id"]))
         rpc("thread/inject_items", {"threadId": thread_id, "items": items})
         print(f"imported={len(items)} thread={thread_id}")
         print(f"CODEX_HOME={codex_home}")
-        print("Resume from the import cwd using: codex resume " + thread_id)
+        print(f"cd {shlex.quote(str(cwd))} && CODEX_HOME={shlex.quote(str(codex_home))} codex resume {thread_id}")
     except (ValueError, KeyError, TypeError, AttributeError) as error:
         if thread_id:
-            print(f"incomplete thread={thread_id}; do not treat it as a completed import")
+            print(f"incomplete thread={thread_id}; do not treat it as a completed import", file=sys.stderr)
         raise RuntimeError("invalid app-server response") from error
-    except Exception:
+    except (Exception, KeyboardInterrupt):
         if thread_id:
-            print(f"incomplete thread={thread_id}; do not treat it as a completed import")
+            print(f"incomplete thread={thread_id}; do not treat it as a completed import", file=sys.stderr)
         raise
     finally:
         # pipe を継承した子孫も停止し、writer/reader のロック待ちを解放する。
@@ -128,7 +146,10 @@ def import_history(items, cwd, codex_home):
             os.killpg(process.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
-        process.wait(timeout=5)
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            print("warning: app-server did not exit after SIGKILL", file=sys.stderr)
 
         def close_pipes():
             for pipe in (process.stdin, process.stdout):
@@ -141,7 +162,8 @@ def import_history(items, cwd, codex_home):
         closer = threading.Thread(target=close_pipes, daemon=True)
         closer.start()
         closer.join(timeout=1)
-        reader.join(timeout=1)
+        if reader is not None:
+            reader.join(timeout=1)
 
 
 def main():
@@ -150,9 +172,12 @@ def main():
     parser.add_argument("codex_home", type=Path, help="取り込み先の CODEX_HOME")
     parser.add_argument("cwd", type=Path, help="実在する取り込み専用 cwd の絶対パス")
     args = parser.parse_args()
+    if os.name != "posix":
+        parser.error("macOS or Linux is required")
     cwd = args.cwd.expanduser()
     if not cwd.is_absolute() or not cwd.is_dir():
         parser.error("cwd must be an existing absolute directory")
+    cwd = cwd.resolve()
     codex_home = args.codex_home.expanduser().absolute()
     if codex_home.exists() and not codex_home.is_dir():
         parser.error("codex_home must be a directory")
@@ -164,15 +189,26 @@ def main():
         parser.error("invalid conversation JSON; expected messages with role and content")
     except OSError as error:
         parser.error(f"file operation failed: {error.strerror}")
+
+    def interrupt(signum, frame):
+        signal.signal(signum, signal.SIG_IGN)
+        raise KeyboardInterrupt
+
+    previous = signal.signal(signal.SIGTERM, interrupt)
     try:
         import_history(items, cwd, codex_home)
+    except KeyboardInterrupt:
+        print("import interrupted", file=sys.stderr)
+        return 130
     except queue.Empty:
         parser.error("app-server send/reply timed out after 30 seconds")
     except RuntimeError as error:
         parser.error(str(error))
     except OSError as error:
         parser.error(f"file/process operation failed: {error.strerror}")
+    finally:
+        signal.signal(signal.SIGTERM, previous)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

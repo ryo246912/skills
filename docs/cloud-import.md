@@ -20,14 +20,21 @@ manifest が渡された場合は、`data_files` の `category == "conversations
 リンクを HEAD や curl で事前確認せず、開いたら完全に保存する。
 
 ```sh
+# パスは今回の manifest と、そのエクスポート専用の新しい保存先へ置き換える。
+manifest="$HOME/claudeai-export/manifest.json"
+downloads="$HOME/claudeai-export/current-export"
+mkdir -p "$downloads"
+export_json="$downloads/conversations.json"
 python3 skills/cloud-import-claude/scripts/prepare_export.py "$manifest" --list
 python3 skills/cloud-import-claude/scripts/prepare_export.py "$manifest" \
-  --downloads "$downloads" --output "$downloads/conversations.json"
+  --downloads "$downloads" --output "$export_json"
 ```
 
 `manifest` は manifest JSON のパス、`downloads` は ZIP を保存したリポジトリ外のディレクトリ。
 準備スクリプトは全パートの JSON を統合し、欠落・破損・重複 UUID があれば出力しない。既存の出力も上書きしない。
 ダウンロード URL や Cookie を保存する実装は同梱せず、認証済みブラウザで取得する。
+同名 ZIP でも過去のエクスポートとは区別し、今回の manifest のリンクから取得したと確認できるものだけを使う。
+ZIP 自体には manifest との一致を証明する検査値がないため、準備スクリプトは出所を自動照合できない。
 
 単一パートでの実績は `conversations-000.zip` 内の `conversations.json`。
 手元で確認した形式は会話の配列で、各会話に `uuid`・`name`・`updated_at`・`chat_messages` があり、
@@ -43,9 +50,11 @@ Python 3.9 以上と Claude Code を用意し、以下は skills リポジトリ
 manifest を使う場合は上の準備スクリプトで JSON を作成する。単体 ZIP だけの場合はリポジトリ外で展開しておく。
 
 ```sh
-export_json="$HOME/claudeai-export/conversations.json"
+# manifest を使った場合は、上で設定した export_json を引き継ぐ。
+# 単体 JSON の場合だけ、export_json にその絶対パスを設定する。
+# export_json="$HOME/claudeai-export/conversations.json"
 import_cwd="$HOME/claudeai-import"
-config_dir="$HOME/.claude-account2"
+config_dir="$HOME/.claude"
 mkdir -p "$import_cwd"
 ```
 
@@ -63,7 +72,8 @@ cd "$import_cwd"
 CLAUDE_CONFIG_DIR="$config_dir" claude --resume
 ```
 
-一覧に会話が出ること、履歴が見えること、続きの質問に答えることを確認してから終了する。
+一覧に会話が出ることと履歴が見えることを確認してから終了する。
+続きの質問への応答は、利用者が応答生成も求めた場合だけ確認する。
 認証が切れている場合は認証を復旧してから確認し、確認前の全件変換は避ける。
 確認後、skills リポジトリ直下に戻って全件を変換する。
 
@@ -93,6 +103,7 @@ cwd の英数字以外は、それぞれ `-` に置き換える。
 既存ファイルは上書きしない。試験変換した会話も `--all` ではスキップされるので、続けて使える。
 `converted` は作成した会話数、`skipped` は既存ファイルまたは本文が空のため除外した会話数、`failed` は変換に失敗した会話数を示す。
 会話ごとの失敗は位置と UUID を表示して残りを続行し、失敗があれば終了コード1を返す。
+公開後の一時ファイル削除の失敗は別の警告にし、公開済みの会話を変換失敗とは数えない。
 一時ファイルへの書き込みと時刻設定が成功してから公開するため、未完了の JSONL を完成済みとして残さない。
 手元での実績は131件中126件を変換し、本文が空の5件を除外したもの。今回追加したコードの実データ検証結果ではない。
 
@@ -103,10 +114,8 @@ cwd の英数字以外は、それぞれ `-` に置き換える。
 
 claude.ai を直接読む非公式 MCP（`DestinyJazz/claude-web-history-mcp` など）は、
 検討時に `sessionKey` を渡す方式だったため導入しなかった。
-[Anthropic の消費者向け規約の第3節](https://www.anthropic.com/legal/consumer-terms)は、
-API キー経由や明示的に許可された場合を除き、bot や script などによる自動アクセスを禁じている。
-この手順では公式のエクスポートを取得し、手元のファイルだけを変換する。
-公式資料の確認日: 2026-12-12。
+この手順で扱う取得操作は、利用者が指定した公式エクスポートリンクのブラウザでの保存であり、
+履歴 API や認証 Cookie を使った直接収集は実装しない。サービスの規約適合性を保証するものではない。
 
 この変換は Claude Code の内部保存形式への依存をなくせない。
 添付などの復元、会話の分岐、元のモデルやトークン使用量の再現は対象外とし、
@@ -135,3 +144,33 @@ PYTHONPYCACHEPREFIX=/tmp/claudeai-import-pycache python3 -m py_compile skills/cl
 2026-12-12 の追加時にはこれらに加え、合成会話だけを入れた一時 `CLAUDE_CONFIG_DIR` と専用 cwd で、
 Claude Code `2.1.340` の `--resume <UUID> --print` が取り込んだ履歴中の合言葉を答えることを確認した。
 対話画面の一覧表示と実データの全件取り込みは、この確認には含めていない。
+
+サンプルは次のコマンドで一時生成できる。テストファイルや実データをリポジトリに追加しない。
+
+```sh
+python3 - <<'PYTHON'
+import json, subprocess, sys, tempfile, uuid
+from pathlib import Path
+script = Path("skills/cloud-import-claude/scripts/convert.py").resolve()
+with tempfile.TemporaryDirectory() as directory:
+    root = Path(directory)
+    cwd = root / "cwd"
+    cwd.mkdir()
+    sid = str(uuid.uuid4())
+    record = {"uuid": sid, "updated_at": "2026-12-20T00:00:00Z",
+              "chat_messages": [{"sender": "human", "created_at": "2026-12-20T00:00:00Z",
+                                  "content": [{"type": "text", "text": "    print(1)\n"}]}]}
+    source = root / "conversations.json"
+    source.write_text(json.dumps([record, {**record, "uuid": str(uuid.uuid4()), "chat_messages": []}]))
+    command = [sys.executable, str(script), str(source), str(root / "config"), str(cwd)]
+    first = subprocess.run(command + ["--uuid", sid.upper()], check=True, capture_output=True, text=True)
+    assert "converted=1" in first.stdout
+    output = next((root / "config").rglob("*.jsonl"))
+    original = output.read_bytes()
+    rows = [json.loads(line) for line in original.splitlines()]
+    assert rows[1]["message"]["content"] == "    print(1)\n"
+    subprocess.run(command + ["--all"], check=True, capture_output=True)
+    assert output.read_bytes() == original
+print("sample import and no-overwrite check passed")
+PYTHON
+```
