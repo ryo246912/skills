@@ -40,10 +40,7 @@ def receive(responses, deadline):
     remaining = deadline - time.monotonic()
     if remaining <= 0:
         raise queue.Empty
-    response = responses.get(timeout=remaining)
-    if time.monotonic() >= deadline:
-        raise queue.Empty
-    return response
+    return responses.get(timeout=remaining)
 
 
 def import_history(items, cwd, codex_home):
@@ -119,7 +116,8 @@ def import_history(items, cwd, codex_home):
             "cwd": str(cwd), "approvalPolicy": "never", "sandbox": "read-only",
             "ephemeral": False,
         })
-        thread_id = str(uuid.UUID(result["thread"]["id"]))
+        thread_id = result["thread"]["id"]
+        thread_id = str(uuid.UUID(thread_id))
         rpc("thread/inject_items", {"threadId": thread_id, "items": items})
         print(f"imported={len(items)} thread={thread_id}")
         print(f"CODEX_HOME={codex_home}")
@@ -133,37 +131,49 @@ def import_history(items, cwd, codex_home):
             print(f"incomplete thread={thread_id}; do not treat it as a completed import", file=sys.stderr)
         raise
     finally:
-        # pipe を継承した子孫も停止し、writer/reader のロック待ちを解放する。
+        already_failed = sys.exc_info()[0] is not None
+        # 終了処理中の割り込みで子の回収や pipe の解放を飛ばさない。
+        handlers = {sig: signal.signal(sig, signal.SIG_IGN)
+                    for sig in (signal.SIGTERM, signal.SIGINT)}
         try:
-            os.killpg(process.pid, signal.SIGTERM)
-        except ProcessLookupError:
-            pass
-        try:
-            process.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            pass  # 猶予後は、直接の子だけでなく残った子孫も強制終了する。
-        try:
-            os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        try:
-            process.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            print("warning: app-server did not exit after SIGKILL", file=sys.stderr)
-
-        def close_pipes():
-            for pipe in (process.stdin, process.stdout):
+            # pipe を継承した子孫も停止し、writer/reader のロック待ちを解放する。
+            try:
                 try:
-                    pipe.close()
-                except OSError:
+                    os.killpg(process.pid, signal.SIGTERM)
+                except ProcessLookupError:
                     pass
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    pass  # 猶予後は、直接の子だけでなく残った子孫も強制終了する。
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired as error:
+                    if already_failed:
+                        print("warning: app-server did not exit after SIGKILL", file=sys.stderr)
+                    else:
+                        raise RuntimeError("app-server did not exit after SIGKILL") from error
+            finally:
+                def close_pipes():
+                    for pipe in (process.stdin, process.stdout):
+                        try:
+                            pipe.close()
+                        except OSError:
+                            pass
 
-        # 別 session に逃げた子孫が pipe を保持していても終了処理を止めない。
-        closer = threading.Thread(target=close_pipes, daemon=True)
-        closer.start()
-        closer.join(timeout=1)
-        if reader is not None:
-            reader.join(timeout=1)
+                # 別 session に逃げた子孫が pipe を保持していても終了処理を止めない。
+                closer = threading.Thread(target=close_pipes, daemon=True)
+                closer.start()
+                closer.join(timeout=1)
+                if reader is not None:
+                    reader.join(timeout=1)
+        finally:
+            for sig, handler in handlers.items():
+                signal.signal(sig, handler)
 
 
 def main():

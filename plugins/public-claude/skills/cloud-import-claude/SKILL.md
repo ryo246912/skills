@@ -78,6 +78,12 @@ print(sid)
 PYTHON
 ```
 
+再開時も保存済みの session ID と一致するよう、指定・選択した UUID を正規化する。
+
+```sh
+conversation_uuid="$(python3 -c 'import sys,uuid; print(uuid.UUID(sys.argv[1]))' "$conversation_uuid")"
+```
+
 ```sh
 python3 "$SKILL_DIR/scripts/convert.py" "$export_json" "$config_dir" "$import_cwd" --uuid "$conversation_uuid"
 ```

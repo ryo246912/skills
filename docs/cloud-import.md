@@ -22,10 +22,10 @@ manifest が渡された場合は、`data_files` の `category == "conversations
 ```sh
 # パスは今回の manifest と、そのエクスポート専用の新しい保存先へ置き換える。
 manifest="$HOME/claudeai-export/manifest.json"
-downloads="$HOME/claudeai-export/current-export"
-mkdir -p "$downloads"
+downloads="$(mktemp -d "$HOME/claudeai-export/export.XXXXXXXX")"
 export_json="$downloads/conversations.json"
 python3 skills/cloud-import-claude/scripts/prepare_export.py "$manifest" --list
+# 一覧の全 ZIP を今回の manifest のリンクから "$downloads" へ保存してから次を実行する。
 python3 skills/cloud-import-claude/scripts/prepare_export.py "$manifest" \
   --downloads "$downloads" --output "$export_json"
 ```
