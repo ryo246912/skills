@@ -179,10 +179,11 @@ def import_history(items, cwd, codex_home):
                     reader.join(timeout=1)
         finally:
             try:
+                # 保留されたシグナルも無視する間に解放し、終了結果を上書きさせない。
+                signal.pthread_sigmask(signal.SIG_SETMASK, previous_mask)
+            finally:
                 for sig, handler in handlers.items():
                     signal.signal(sig, handler)
-            finally:
-                signal.pthread_sigmask(signal.SIG_SETMASK, previous_mask)
 
 
 def main():
