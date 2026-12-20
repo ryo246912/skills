@@ -15,7 +15,21 @@ claude.ai の「設定 → プライバシー → データをエクスポート
 ZIP・展開した JSON・生成した JSONL は会話全文を含むため、リポジトリの外に保管する。
 Cookie をコマンドや設定に書き込む必要はない。
 
-使用するファイルは `conversations-000.zip` 内の `conversations.json`。
+manifest が渡された場合は、`data_files` の `category == "conversations"` にある全パートをブラウザで保存する。
+`conversations-000.zip` だけでなく分割された ZIP も対象にし、他カテゴリは会話変換に混ぜない。
+リンクを HEAD や curl で事前確認せず、開いたら完全に保存する。
+
+```sh
+python3 skills/cloud-import-claude/scripts/prepare_export.py "$manifest" --list
+python3 skills/cloud-import-claude/scripts/prepare_export.py "$manifest" \
+  --downloads "$downloads" --output "$downloads/conversations.json"
+```
+
+`manifest` は manifest JSON のパス、`downloads` は ZIP を保存したリポジトリ外のディレクトリ。
+準備スクリプトは全パートの JSON を統合し、欠落・破損・重複 UUID があれば出力しない。既存の出力も上書きしない。
+ダウンロード URL や Cookie を保存する実装は同梱せず、認証済みブラウザで取得する。
+
+単一パートでの実績は `conversations-000.zip` 内の `conversations.json`。
 手元で確認した形式は会話の配列で、各会話に `uuid`・`name`・`updated_at`・`chat_messages` があり、
 各メッセージには `sender`（`human` または `assistant`）・`created_at`・`content` がある。
 取り込む本文は `content` 内の `type == "text"` のブロックだけで、複数あれば改行でつなぐ。
@@ -24,9 +38,9 @@ Cookie をコマンドや設定に書き込む必要はない。
 
 ## 1件を試してから全件を取り込む
 
-Python 3 と Claude Code を用意し、以下は skills リポジトリ直下から実行する。
+Python 3.9 以上と Claude Code を用意し、以下は skills リポジトリ直下から実行する。
 エクスポートの実績がある場所を例にしているので、別の環境ではパスを読み替える。
-ZIP は事前にリポジトリ外で展開しておく。
+manifest を使う場合は上の準備スクリプトで JSON を作成する。単体 ZIP だけの場合はリポジトリ外で展開しておく。
 
 ```sh
 export_json="$HOME/claudeai-export/conversations.json"
