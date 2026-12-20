@@ -22,6 +22,7 @@ manifest が渡された場合は、`data_files` の `category == "conversations
 ```sh
 # パスは今回の manifest と、そのエクスポート専用の新しい保存先へ置き換える。
 manifest="$HOME/claudeai-export/manifest.json"
+mkdir -p "$HOME/claudeai-export"
 downloads="$(mktemp -d "$HOME/claudeai-export/export.XXXXXXXX")"
 export_json="$downloads/conversations.json"
 python3 skills/cloud-import-claude/scripts/prepare_export.py "$manifest" --list

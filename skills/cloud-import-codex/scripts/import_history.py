@@ -133,9 +133,12 @@ def import_history(items, cwd, codex_home):
     finally:
         already_failed = sys.exc_info()[0] is not None
         # 終了処理中の割り込みで子の回収や pipe の解放を飛ばさない。
-        handlers = {sig: signal.signal(sig, signal.SIG_IGN)
-                    for sig in (signal.SIGTERM, signal.SIGINT)}
+        cleanup_signals = (signal.SIGTERM, signal.SIGINT)
+        previous_mask = signal.pthread_sigmask(signal.SIG_BLOCK, cleanup_signals)
+        handlers = {}
         try:
+            for sig in cleanup_signals:
+                handlers[sig] = signal.signal(sig, signal.SIG_IGN)
             # pipe を継承した子孫も停止し、writer/reader のロック待ちを解放する。
             try:
                 try:
@@ -156,7 +159,10 @@ def import_history(items, cwd, codex_home):
                     if already_failed:
                         print("warning: app-server did not exit after SIGKILL", file=sys.stderr)
                     else:
-                        raise RuntimeError("app-server did not exit after SIGKILL") from error
+                        raise RuntimeError(
+                            f"import saved thread={thread_id}; app-server cleanup failed after SIGKILL; "
+                            "do not retry the import; resume the saved thread"
+                        ) from error
             finally:
                 def close_pipes():
                     for pipe in (process.stdin, process.stdout):
@@ -172,8 +178,11 @@ def import_history(items, cwd, codex_home):
                 if reader is not None:
                     reader.join(timeout=1)
         finally:
-            for sig, handler in handlers.items():
-                signal.signal(sig, handler)
+            try:
+                for sig, handler in handlers.items():
+                    signal.signal(sig, handler)
+            finally:
+                signal.pthread_sigmask(signal.SIG_SETMASK, previous_mask)
 
 
 def main():
