@@ -4,19 +4,22 @@ description: >-
   T3 Code で、sandbox の T3 からホストで動く T3（`t3:setup -- --sbx host`）にスレッドを立てて作業を依頼する
   skill。PR ブランチの checkout、`mise bootstrap dotfiles apply` など、sandbox
   ではできないホスト上の作業を頼み、結果を受け取る。
-argument-hint: '[-w|--worktree] [--wait] <ホストでやってほしいこと>'
+argument-hint: '[-w|--worktree] [--wait] [--list] <プリセット名 [引数] | ホストでやってほしいこと>'
 ---
 # host — ホストの T3 に作業を依頼する
 
 ## 使い方
 
 ```text
+/host [-w|--worktree] [--wait] <プリセット名> [引数]
 /host [-w|--worktree] [--wait] <ホストでやってほしいこと>
+/host --list
 ```
 
 例:
 
 ```text
+/host work3-dev feature/login
 /host ~/Programming/<repo> で PR のブランチを checkout して動作確認して
 /host --wait ~/Programming/<repo> で git status --short を実行して結果を教えて
 /host -w README のリンク切れを直して PR を作って
@@ -24,8 +27,18 @@ argument-hint: '[-w|--worktree] [--wait] <ホストでやってほしいこと>'
 
 - `-w` / `--worktree`: ホストのプロジェクトに新しい worktree を作って作業させる。省略時はホストのプロジェクトの checkout（root）で作業させる。`mise bootstrap dotfiles apply` のように checkout の場所が意味を持つ作業は root で行う
 - `--wait`: ホストのスレッドの完了を待ち、結果をこのスレッドで要約する
+- `--list`: プリセットの名前・`description`・`args` を一覧表示して終了する
 
 Claude Code では `/host`、Codex では `$host` で呼ぶ。`-h` / `--help` だけが渡された場合は、この節だけを表示して終了する。
+
+## プリセット
+
+よく頼む作業は、この SKILL.md と同じディレクトリの `presets/<プリセット名>.md` に書いておく。オプションを除いた最初の単語がプリセット名に一致したら、その本文を依頼文として使う。一致しなければ、全体を自由な依頼文として扱う。
+
+- プリセットは個人設定なので、配置先にだけ置く。ホストで `mise run skills:config` を実行し、`presets/<名前>.md.example` から作る。`.md.example` はあるが `.md` が無い名前を指定されたら、この手順を案内して終了する
+- frontmatter の `description` は一覧用の説明、`args` は引数の書式、`worktree: true` は `-w` を付けたときと同じ扱いにする
+- 本文の `{args}` を、プリセット名の後ろの文字列で置き換える。引数が無ければ空にする。本文に `{args}` が無いのに引数が渡されたら、依頼せずに確認する
+- 置き換えた本文を依頼文として、自由な依頼文と同じ手順で依頼する
 
 ## 依頼しない場合
 

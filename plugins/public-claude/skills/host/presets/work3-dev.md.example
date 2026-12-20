@@ -1,0 +1,10 @@
+---
+description: work3 のリポジトリで開発サーバを起動する
+args: "[ブランチ]"
+worktree: false
+---
+1. `~/Programming/work3/example-app` に移動する
+2. ブランチ `{args}` が指定されていれば checkout する。空なら今のブランチのまま進める
+3. `pnpm install` を実行する
+4. `pnpm dev` をバックグラウンドで起動し、`http://localhost:3000` が応答するまで待つ
+5. 開く URL と、起動したプロセスの止め方を返す
