@@ -39,7 +39,7 @@ Claude Code では `/host`、Codex では `$host` で呼ぶ。`-h` / `--help` �
 
 ## プリセット
 
-よく頼む作業は、この SKILL.md と同じディレクトリの `presets/<プリセット名>.md` に書いておく。オプションを除いた最初の単語がプリセット名に一致したら、その本文を依頼文として使う。一致しなければ、全体を自由な依頼文として扱う。
+よく頼む作業は、この SKILL.md と同じディレクトリの `presets/<プリセット名>.md` に書いておく。オプションを除いた最初の単語が英数字・`-`・`_` だけでできていて、プリセット名に一致したら、その本文を依頼文として使う。一致しなければ、全体を自由な依頼文として扱う。
 
 - 個人用のプリセットは配置先にだけ置く。ホストで `mise run skills:config` を実行し、`presets/<名前>.md.example` から作る。`.md.example` はあるが `.md` が無い名前を指定されたら、この手順を案内して終了する。公開してよいプリセット（`dotfiles-apply`）は、このリポジトリで追跡して配布する
 - frontmatter の `description` は一覧用の説明、`args` は引数の書式、`worktree: true` は `-w` を付けたときと同じ扱いにする
@@ -66,7 +66,7 @@ Claude Code では `/host`、Codex では `$host` で呼ぶ。`-h` / `--help` �
    - `environmentId`・`projectId`: 1・2 で選んだもの
    - `clientRequestId`: 依頼ごとに新しい一意な値を生成する。再試行では同じ値を使い、重複作成を防ぐ
    - `title`: 依頼文を 30 文字程度に縮めた名前
-   - `workspaceStrategy`: `-w` / `--worktree` があれば `{ type: "worktree", startFromOrigin: true }`、なければ `{ type: "root" }`。ホストの API が `baseRef` 省略時に既定ブランチを解決する仕様なら、省略してその解決に任せる。v0.1.14 のように `baseRef` が必須の版では、ホストのプロジェクトの既定 remote と既定ブランチを確認して `<remote>/<branch>` を指定する。remote が無ければ `startFromOrigin: false` とし、ローカルの既定ブランチを指定する。`origin` や `main` を固定・推測しない。ホストの情報を確認できなければユーザーに聞き、値が確定するまで launch しない
+   - `workspaceStrategy`: `-w` / `--worktree` があるか、プリセットが `worktree: true` なら `{ type: "worktree", startFromOrigin: true }`、なければ `{ type: "root" }`。ホストの API が `baseRef` 省略時に既定ブランチを解決する仕様なら、省略してその解決に任せる。v0.1.14 のように `baseRef` が必須の版では、ホストのプロジェクトの既定 remote と既定ブランチを確認して `<remote>/<branch>` を指定する。remote が無ければ `startFromOrigin: false` とし、ローカルの既定ブランチを指定する。`origin` や `main` を固定・推測しない。ホストの情報を確認できなければユーザーに聞き、値が確定するまで launch しない
    - `delegatedFrom`: このスレッドの `environmentId`（`t3_environment_links` の結果の最上位の値）・手順 3 の `threadId`・タイトル
    - `runtimeMode` は渡さない（リンクの権限に任せる）
    - `modelSelection` は指定してよい。通常は省略してホストのプロジェクトの既定に任せる。ユーザーがモデルを指定した場合や、既定モデルが無く明示指定を要求された場合は、ホストの `environmentId` を渡した `orchestrator_capabilities` で利用可能な provider・model を確認し、`{ instanceId, model, options? }` を渡す。既定モデルが無く明示指定が必要で、ユーザーがモデルを指定していない場合は、利用可能なモデルから作業に合うものを選び、選んだモデルを伝える。ユーザー指定のモデルが使えない場合は、別モデルへ切り替えず理由を伝える。ホストのプロジェクト設定自体は変更しない。
