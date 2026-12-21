@@ -12,4 +12,4 @@ pre-push:
       run: mise run check
     - name: lint
       run: mise run lint
-      fail_text: "❌ [pre-push] lint failed. Format: mise run fix"
+      fail_text: "❌ [pre-push] lint failed. 出力を確認してください（toml・yaml・json・md の整形エラーは mise run fix で直せます）"
