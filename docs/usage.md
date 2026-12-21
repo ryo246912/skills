@@ -59,7 +59,8 @@ marketplace 登録だけではこれらは追加されません。各 SKILL.md �
 | --- | --- |
 | `skills/pr-behavior-review/config.example.md` | 同じディレクトリの `config.md` |
 | `skills/pr-author-all-review/work3.md.example` | 同じディレクトリの `work3.md` |
+| `skills/host/presets/work3-dev.md.example` | 同じディレクトリの `work3-dev.md` |
 
-リポジトリの `.gitignore` は `config.md`、作者・レビュアー向け統合レビューの環境別 Markdown（`SKILL.md` と example を除く）、`pr-behavior-review/lessons/`、ルートの `.pr-reviewer-artifacts/` を除外します。スキルの除外規則は `skills/` と `plugins/` の双方に適用します。`*.example.md`・`*.md.example` は公開可能な雛形だけを置き、実際の値を記入しません。
+リポジトリの `.gitignore` は `config.md`、作者・レビュアー向け統合レビューの環境別 Markdown（`SKILL.md` と example を除く）、`pr-behavior-review/lessons/`、host のプリセット（`host/presets/*.md`）、ルートの `.pr-reviewer-artifacts/` を除外します。スキルの除外規則は `skills/` と `plugins/` の双方に適用します。`*.example.md`・`*.md.example` は公開可能な雛形だけを置き、実際の値を記入しません。
 
 この除外は利用者の global ignore 設定に依存しません。生成処理も `.gitignore` に合致する添付ファイルを配布対象から除きます。すでに追跡済みの個人設定は Git が自動で追跡解除しないため、追加前に `git check-ignore --no-index -v <path>` と staged diff を確認してください。

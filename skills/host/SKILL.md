@@ -32,7 +32,7 @@ codexcli:
 
 - `-w` / `--worktree`: ホストのプロジェクトに新しい worktree を作って作業させる。省略時はホストのプロジェクトの checkout（root）で作業させる。`mise bootstrap dotfiles apply` のように checkout の場所が意味を持つ作業は root で行う
 - `--wait`: ホストのスレッドの完了を待ち、結果をこのスレッドで要約する
-- `--list`: プリセットの名前・`description`・`args` を一覧表示して終了する
+- `--list`: プリセットの名前・`description`・`args` を一覧表示して終了する。プリセットが無ければ、下の「プリセット」の作り方を示す
 
 Claude Code では `/host`、Codex では `$host` で呼ぶ。`-h` / `--help` だけが渡された場合は、この節だけを表示して終了する。
 
