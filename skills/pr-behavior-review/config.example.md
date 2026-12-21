@@ -7,7 +7,7 @@ localの開発用DBは動作確認用データの作成・更新のために直�
 
 リポジトリごとに `## リポジトリ: owner/repository` 以下を必要な数だけ追加する。
 各リポジトリにlocalとstaging（preview）を分けて記載し、環境・アカウント・画面・データは必要な数だけ見出しを追加する。
-ブラウザはPlaywright MCP・Claude in Chrome・Chrome DevTools MCPでAIが接続しているChromeを使う。
+ブラウザは共通ルールの「ブラウザ操作の手段」に従い、AIが接続しているChromeを使う。
 環境起動・feature flag設定はユーザーが行う。
 
 ## リポジトリ: <owner>/<repository>
