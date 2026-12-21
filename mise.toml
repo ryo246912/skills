@@ -1,11 +1,11 @@
 [tools]
 "aqua:evilmartians/lefthook"   = "2.3.3"
+"aqua:oxc-project/oxc/oxfmt"   = "0.83.0"
 "aqua:secretlint/secretlint"   = "14.1.0"
 "aqua:suzuki-shunsuke/ghalint" = "1.6.0"
 "aqua:tamasfe/taplo"           = "0.10.0"
 "aqua:zizmorcore/zizmor"       = "1.33.1"
 "github:dyoshikawa/rulesync"   = "v43.20.0"
-"npm:oxfmt"                    = "0.83.0"
 
 [tasks.generate]
 description = "Generate native skill packages without writing to HOME"
