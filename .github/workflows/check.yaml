@@ -26,6 +26,9 @@ jobs:
 
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
+      - name: Lint
+        run: mise run lint
+
       - name: Verify generated packages match sources
         run: mise run check
 

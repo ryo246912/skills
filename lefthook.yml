@@ -10,3 +10,6 @@ pre-push:
   jobs:
     - name: check
       run: mise run check
+    - name: lint
+      run: mise run lint
+      fail_text: "❌ [pre-push] lint failed. Format: mise run fix"
