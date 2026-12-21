@@ -1,14 +1,15 @@
 ---
 name: product-design-all-review
 description: 既存プロダクトや事業テーマを起点に改善機会を探し、確認したいプロダクトデザインや事業戦略の観点を選び、担当レビューを実行して結果をまとめる。
+argument-hint: <依頼> [--select <観点名・番号・範囲・すべて>]
 ---
 # プロダクトデザインの統合レビュー
 
 ## 引数
 
-使い方は `/product-design-all-review <依頼> [--select <観点名または番号の一覧>]`。Codex では先頭を `$product-design-all-review` にする。
+使い方は `/product-design-all-review <依頼> [--select <観点名・番号・範囲・すべて>]`。Codex では先頭を `$product-design-all-review` にする。
 
-例は `$product-design-all-review <プロダクトURL> --select 2,4` または `$product-design-all-review 管理画面の現状から改善機会を探して --select 7,1,5`。
+`--select` は観点名または番号のカンマ区切り（例: `2,4`、`7,1,5`）、番号の範囲（例: `2-4`）、または `すべて` を受け付ける。例は `$product-design-all-review <プロダクトURL> --select 2,4`、`$product-design-all-review 管理画面の現状から改善機会を探して --select 2-4`、`$product-design-all-review <依頼> --select すべて`。
 
 既存プロダクトのローカル・検証環境の URL、リポジトリ、対象領域、事業テーマ、関連資料を受け取る。本番・共有環境は画面を開かず、匿名化された画像・資料として扱う。チケットや Slack リンクは調査資料として使える。確認したい観点は名前か段階表の番号で複数指定できる。`-h` / `--help` は他の引数より優先し、使い方と観点一覧を示して終了する。不明なオプションでもレビューを始めず、使い方を示す。
 
