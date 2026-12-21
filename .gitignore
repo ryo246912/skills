@@ -8,6 +8,8 @@ __pycache__/
 !**/pr-author-all-review/SKILL.md
 **/pr-reviewer-all-review/*.md
 !**/pr-reviewer-all-review/SKILL.md
+**/host/presets/*.md
+!**/host/presets/dotfiles-apply.md
 
 # Keep distributable templates, including both naming conventions.
 !**/*.example.md
