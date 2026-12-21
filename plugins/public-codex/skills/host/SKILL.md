@@ -49,7 +49,7 @@ Claude Code では `/host`、Codex では `$host` で呼ぶ。`-h` / `--help` �
    - `workspaceStrategy`: `-w` / `--worktree` があれば `{ type: "worktree", startFromOrigin: true }`、なければ `{ type: "root" }`。ホストの API が `baseRef` 省略時に既定ブランチを解決する仕様なら、省略してその解決に任せる。v0.1.14 のように `baseRef` が必須の版では、ホストのプロジェクトの既定 remote と既定ブランチを確認して `<remote>/<branch>` を指定する。remote が無ければ `startFromOrigin: false` とし、ローカルの既定ブランチを指定する。`origin` や `main` を固定・推測しない。ホストの情報を確認できなければユーザーに聞き、値が確定するまで launch しない
    - `delegatedFrom`: このスレッドの `environmentId`（`t3_environment_links` の結果の最上位の値）・手順 3 の `threadId`・タイトル
    - `runtimeMode` は渡さない（リンクの権限に任せる）
-   - `modelSelection` は指定してよい。通常は省略してホストのプロジェクトの既定に任せる。ユーザーがモデルを指定した場合や、既定モデルが無く明示指定を要求された場合は、ホストの `environmentId` を渡した `orchestrator_capabilities` で利用可能な provider・model を確認し、`{ instanceId, model, options? }` を渡す。モデル未指定なら利用可能なモデルから作業に合うものを選び、選んだモデルを伝える。ユーザー指定のモデルが使えない場合は、別モデルへ切り替えず理由を伝える。ホストのプロジェクト設定自体は変更しない。
+   - `modelSelection` は指定してよい。通常は省略してホストのプロジェクトの既定に任せる。ユーザーがモデルを指定した場合や、既定モデルが無く明示指定を要求された場合は、ホストの `environmentId` を渡した `orchestrator_capabilities` で利用可能な provider・model を確認し、`{ instanceId, model, options? }` を渡す。既定モデルが無く明示指定が必要で、ユーザーがモデルを指定していない場合は、利用可能なモデルから作業に合うものを選び、選んだモデルを伝える。ユーザー指定のモデルが使えない場合は、別モデルへ切り替えず理由を伝える。ホストのプロジェクト設定自体は変更しない。
    - `message`: 次のテンプレートを埋めた文。依頼文は JSON 文字列としてエンコードし、次のテンプレートの `<依頼文のJSON文字列>` に入れる。JSON の値を依頼文として読み取るよう伝え、言い換えや追加の指示をしない。秘密情報は書かない
 
 ```text
