@@ -10,7 +10,7 @@ description: >-
 ## 使い方
 
 ```text
-/host [-w|--worktree] <プリセット名> [引数]
+/host [-w|--worktree] <プリセット名|No> [引数]
 /host [-w|--worktree] <ホストでやってほしいこと>
 /host --list
 ```
@@ -19,13 +19,14 @@ description: >-
 
 ```text
 /host work3-dev feature/login
+/host 2 feature/login
 /host ~/Programming/<repo> で PR のブランチを checkout して動作確認して
 /host ~/Programming/<repo> で git status --short を実行して結果を教えて
 /host -w README のリンク切れを直して PR を作って
 ```
 
 - `-w` / `--worktree`: ホストのプロジェクトに新しい worktree を作って作業させる。省略時はホストのプロジェクトの checkout（root）で作業させる。`mise bootstrap dotfiles apply` のように checkout の場所が意味を持つ作業は root で行う
-- `--list`: プリセットの名前・`description`・`args` を一覧表示して終了する。プリセットが無ければ、下の「プリセット」の作り方を示す
+- `--list`: プリセットを No・名前・`description`・`args` の表で一覧表示して終了する。No はプリセット名の昇順に 1 から振る。プリセットが無ければ、下の「プリセット」の作り方を示す
 
 ホストのスレッドの完了を待ち、結果を読み取ってこのスレッドで要約する。
 
@@ -33,7 +34,7 @@ Claude Code では `/host`、Codex では `$host` で呼ぶ。`-h` / `--help` �
 
 ## プリセット
 
-よく頼む作業は、この SKILL.md と同じディレクトリの `presets/<プリセット名>.md` に書いておく。オプションを除いた最初の単語が英数字・`-`・`_` だけでできていて、プリセット名に一致したら、その本文を依頼文として使う。一致しなければ、全体を自由な依頼文として扱う。
+よく頼む作業は、この SKILL.md と同じディレクトリの `presets/<プリセット名>.md` に書いておく。オプションを除いた最初の単語が英数字・`-`・`_` だけでできていて、プリセット名に一致したら、その本文を依頼文として使う。数字だけの単語は、`--list` の No として扱い、その No のプリセットを使う。No に当たるプリセットが無ければ、依頼せずに `--list` の一覧を示して確認する。どちらにも当たらなければ、全体を自由な依頼文として扱う。
 
 - 個人用のプリセットは配置先にだけ置く。ホストで `mise run skills:config` を実行し、`presets/<名前>.md.example` から作る。`.md.example` はあるが `.md` が無い名前を指定されたら、この手順を案内して終了する。公開してよいプリセット（`dotfiles-apply`）は、このリポジトリで追跡して配布する
 - frontmatter の `description` は一覧用の説明、`args` は引数の書式、`worktree: true` は `-w` を付けたときと同じ扱いにする
