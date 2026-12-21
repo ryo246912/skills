@@ -6,7 +6,7 @@ description: >-
 ---
 # 日本向けWebサービスの法務調査
 
-Codexでは `$jp-web-legal-review`、Claude Codeでは `/jp-web-legal-review` で起動する。番号を先に指定する場合は、Codexでは `$jp-web-legal-review 02,03 このPR`、Claude Codeでは `/jp-web-legal-review 02,03 このPR` のように呼び出す。
+Codexでは `$jp-web-legal-review`、Claude Codeでは `/jp-web-legal-review` で起動する。番号を先に指定する場合は、Codexでは `$jp-web-legal-review 02,03 このPR`、Claude Codeでは `/jp-web-legal-review 02,03 このPR` のように呼び出す。 Claude プラグインから同名のスキルと区別して指定するときは、`/ryo-skills-public-claude:jp-web-legal-review 02,03 このPR` を使う。
 
 ## 観点を選ぶ
 
