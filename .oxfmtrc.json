@@ -1,0 +1,4 @@
+{
+  "$schema": "https://oxc.rs/schemas/formatter/schema.json",
+  "ignorePatterns": [".claude-plugin/**", "plugins/**", "**/*.toml"]
+}

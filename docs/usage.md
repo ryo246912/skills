@@ -13,13 +13,13 @@
 
 dotfiles の `mise run skills:sync` を使います。固定 SHA で `~/Programming/private/skills` と `~/Programming/private/skills-private` を checkout し、Rulesync が `~/.claude/skills` と `~/.agents/skills` へ生成します。本文を dotfiles にコピーして編集しません。skills-private の `private` と `work3` も同じ同期で配置されます。
 
-| やること | 操作 |
-|---|---|
-| 初回配置・再同期 | `mise run skills:sync` |
-| スキル本体の変更 | このリポジトリで編集・commit・push |
-| 配布版の更新 | dotfiles の `mise.toml` の固定 SHA を変更し、`skills:sync` |
-| 個人設定の編集 | `mise run skills:config` |
-| スキルの削除 | このリポジトリから削除後、配置先を確認して手動で削除 |
+| やること         | 操作                                                       |
+| ---------------- | ---------------------------------------------------------- |
+| 初回配置・再同期 | `mise run skills:sync`                                     |
+| スキル本体の変更 | このリポジトリで編集・commit・push                         |
+| 配布版の更新     | dotfiles の `mise.toml` の固定 SHA を変更し、`skills:sync` |
+| 個人設定の編集   | `mise run skills:config`                                   |
+| スキルの削除     | このリポジトリから削除後、配置先を確認して手動で削除       |
 
 配置先は Rulesync の `delete: false` により、配布元にないファイルを削除しません。タグは Claude / Codex のクラウド登録で選ぶ目印で、dotfiles の同期には使いません。
 
@@ -55,10 +55,10 @@ marketplace 登録だけではこれらは追加されません。各 SKILL.md �
 
 設定例は正本と生成 plugin の両方で追跡・配布します。
 
-| 設定例 | 個人用のコピー先 |
-| --- | --- |
-| `skills/pr-behavior-review/config.example.md` | 同じディレクトリの `config.md` |
-| `skills/pr-author-all-review/work3.md.example` | 同じディレクトリの `work3.md` |
+| 設定例                                         | 個人用のコピー先               |
+| ---------------------------------------------- | ------------------------------ |
+| `skills/pr-behavior-review/config.example.md`  | 同じディレクトリの `config.md` |
+| `skills/pr-author-all-review/work3.md.example` | 同じディレクトリの `work3.md`  |
 
 リポジトリの `.gitignore` は `config.md`、作者・レビュアー向け統合レビューの環境別 Markdown（`SKILL.md` と example を除く）、`pr-behavior-review/lessons/`、ルートの `.pr-reviewer-artifacts/` を除外します。スキルの除外規則は `skills/` と `plugins/` の双方に適用します。`*.example.md`・`*.md.example` は公開可能な雛形だけを置き、実際の値を記入しません。
 
