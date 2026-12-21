@@ -54,6 +54,13 @@ Claude Code では `/host`、Codex では `$host` で呼ぶ。`-h` / `--help` �
 - 必須の引数が足りない・空、`args` より多く渡された、引用符が閉じていない、または元の本文のエスケープされていない `{名前}`・`{名前:sh}` と `args` の名前が一致しない（どちらかにしか無い）場合は、依頼せずに確認する。`:sh` は名前の一部に含めない
 - 置き換えた本文を依頼文として、自由な依頼文と同じ手順で依頼する
 
+## ホストの記憶
+
+依頼先のホストの T3 は、この SKILL.md と同じディレクトリの `config.md` に記憶する。個人設定なので配置先にだけ置き、ホストで `mise run skills:config` を実行して `config.md.example` から作る。
+
+- `environment_id` は、手順 1 の一覧に出る依頼先の `environmentId`。`label` は表示用で、照合には使わない
+- skill の配置先は sandbox から書き込めないため、依頼元では `config.md` を書き換えない。手順 1 でユーザーにホストを選んでもらい、`config.md` が無い、または値が違う場合は、選んだ `environmentId` と `label` を示し、記憶するならホストで上の手順を行うよう、最後の返答で 1 回だけ案内する
+
 ## 依頼しない場合
 
 次の場合は依頼せず、理由を示して終了する。
@@ -67,7 +74,7 @@ Claude Code では `/host`、Codex では `$host` で呼ぶ。`-h` / `--help` �
 
 ## 依頼する
 
-1. `t3_environment_links` を呼び、全リンクの `label`・`environmentId`・`status` を示して、どれがホストの T3 かユーザーに選んでもらう。この会話で接続先の `environmentId` が明示済みなら、一覧に存在することを確認して使い、存在しなければ一覧から選び直してもらう。ラベルやリンクが 1 件だけであることから自動選択しない。`programming-host-t3` は profile 名であり、リンクのラベルとは限らない。ホストのサービスは `T3CODE_ENVIRONMENT_LABEL` を設定しておらず、通常はマシン名になる。同じマシンの別 T3 サーバーも同じラベルになり得るため、ラベルだけでは識別しない。リンクが無ければ上の接続手順を案内する。選んだリンクの `status` が `reachable` でなければ、`lastError` を示して終了する。`reachable` でも `lastError` が認証情報の喪失・失効・認証失敗を示す場合（例: `lost its credential. Link it again.`）は、リンクが使えると判断せず、上の再リンク手順を案内して終了する。
+1. `t3_environment_links` を呼ぶ。`config.md` の `environment_id` が一覧にあれば、その `label` と `environmentId` を示して依頼先とし、選び直しを求めない。`environment_id` が空・`config.md` が無い・一覧に無い場合は、全リンクの `label`・`environmentId`・`status` を示して、どれがホストの T3 かユーザーに選んでもらう。一覧に無かった場合は、記憶した ID が見つからないことも伝える。この会話で接続先の `environmentId` が明示済みなら、一覧に存在することを確認して使い、存在しなければ一覧から選び直してもらう。ラベルやリンクが 1 件だけであることから自動選択しない。`programming-host-t3` は profile 名であり、リンクのラベルとは限らない。ホストのサービスは `T3CODE_ENVIRONMENT_LABEL` を設定しておらず、通常はマシン名になる。同じマシンの別 T3 サーバーも同じラベルになり得るため、ラベルだけでは識別しない。リンクが無ければ上の接続手順を案内する。選んだリンクの `status` が `reachable` でなければ、`lastError` を示して終了する。`reachable` でも `lastError` が認証情報の喪失・失効・認証失敗を示す場合（例: `lost its credential. Link it again.`）は、リンクが使えると判断せず、上の再リンク手順を案内して終了する。
 2. `t3_project_list` に 1 の `environmentId` を渡す。返された `nextCursor` を次の `cursor` に渡し、同じ `environmentId` で `nextCursor` が null になるまで全ページを取得してから依頼先のプロジェクトを選ぶ。途中で取得に失敗した場合は、不在と判断せず取得失敗を示して終了する。依頼文にパスやリポジトリ名があればそれに、なければこのスレッドのリポジトリに合わせる（ワークスペースのパスの末尾、または remote のリポジトリ名で照合する）。一致しない・複数に一致する場合は、候補を示して聞く。ホストに無ければ、ホストの T3 で Add project するよう案内して終了する。
 3. 依頼元で `t3_thread_list` を呼び、結果の `currentThreadId` をこのスレッドの ID とする。その ID を `t3_thread_read` に渡し、`thread.title` を依頼元のタイトルとする。`currentThreadId` が null、タイトルを取得できない、または手順 1 の結果の最上位の `environmentId` が無ければ、依頼元を特定できない旨を示して終了する。ID・タイトルを推測しない。
 4. `t3_thread_launch` をまず 1 回呼ぶ。下記の既定モデル不在による拒否だけを例外として、それ以外の失敗で再起動しない。
