@@ -46,6 +46,7 @@ Claude Code では `/host`、Codex では `$host` で呼ぶ。`-h` / `--help` �
 3. 依頼元で `t3_thread_list` を呼び、結果の `currentThreadId` をこのスレッドの ID とする。その ID を `t3_thread_read` に渡し、`thread.title` を依頼元のタイトルとする。`currentThreadId` が null、タイトルを取得できない、または手順 1 の結果の最上位の `environmentId` が無ければ、依頼元を特定できない旨を示して終了する。ID・タイトルを推測しない。
 4. `t3_thread_launch` をまず 1 回呼ぶ。下記の既定モデル不在による拒否だけを例外として、それ以外の失敗で再起動しない。
    - `environmentId`・`projectId`: 1・2 で選んだもの
+   - `clientRequestId`: 依頼ごとに新しい一意な値を生成する。再試行では同じ値を使い、重複作成を防ぐ
    - `title`: 依頼文を 30 文字程度に縮めた名前
    - `workspaceStrategy`: `-w` / `--worktree` があれば `{ type: "worktree", startFromOrigin: true }`、なければ `{ type: "root" }`。ホストの API が `baseRef` 省略時に既定ブランチを解決する仕様なら、省略してその解決に任せる。v0.1.14 のように `baseRef` が必須の版では、ホストのプロジェクトの既定 remote と既定ブランチを確認して `<remote>/<branch>` を指定する。remote が無ければ `startFromOrigin: false` とし、ローカルの既定ブランチを指定する。`origin` や `main` を固定・推測しない。ホストの情報を確認できなければユーザーに聞き、値が確定するまで launch しない
    - `delegatedFrom`: このスレッドの `environmentId`（`t3_environment_links` の結果の最上位の値）・手順 3 の `threadId`・タイトル
@@ -68,7 +69,7 @@ Claude Code では `/host`、Codex では `$host` で呼ぶ。`-h` / `--help` �
 - 次の操作: ユーザーが行うこと（なければ「なし」）
 ```
 
-既定モデルが無いため明示モデルが必要という拒否を受けた場合は、スレッドが作成されていないと確認できたときだけ、ホストの `environmentId` を渡した `orchestrator_capabilities` で利用可能な provider・model を確認し、`modelSelection` を付けて一度だけ再試行する。ユーザーがモデル未指定なら作業に合うものを選び、選んだモデルを依頼元に伝える。指定モデルが使えない場合は切り替えず終了する。拒否応答だけでは作成有無が不明なら、ホストの `t3_thread_list` で依頼先プロジェクトの全ページを確認する。同じ依頼のスレッドがあれば再起動せず、そのスレッドの結果を取得する。作成されていないと確定できなければ再試行せず、未確認として報告する。再試行も失敗したら理由を返し、繰り返さない。
+既定モデルが無いため明示モデルが必要という拒否を受けた場合は、拒否応答からスレッド未作成を確認できたときだけ、ホストの `environmentId` を渡した `orchestrator_capabilities` で利用可能な provider・model を確認し、同じ `clientRequestId` と明示的な `modelSelection` で一度だけ再試行する。ユーザーがモデル未指定なら作業に合うものを選び、選んだモデルを依頼元に伝える。指定モデルが使えない場合は切り替えず終了する。応答に `threadId` が含まれていれば再起動せず、その ID を使って結果を取得する。作成有無が不明な場合は一覧やタイトルから既存スレッドを推測せず、再試行を止めて未確認として報告する。再試行も失敗したら理由を返し、繰り返さない。
 
 ## 依頼元で返す
 
