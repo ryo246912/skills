@@ -4,7 +4,7 @@ args: "[branch]"
 worktree: false
 ---
 1. `~/Programming/work3/example-app` で `git status --short` と `git rev-parse HEAD`（checkout 前の HEAD）を記録する。checkout で未コミットの変更が消えたり上書きされたりする場合は、止めて確認する
-2. `branch={branch:sh}` で値を保持する。空なら fetch・ref 解決・checkout をすべて省略し、今のブランチのまま進める。非空なら `git fetch origin` を実行し、失敗したら停止する。先頭の `origin/` があれば 1 回だけ除いた裸のブランチ名に正規化し、`git check-ref-format --branch "$branch"` が失敗したら（`main~1` などブランチ名でない値）停止する。`git rev-parse --verify --end-of-options "refs/remotes/origin/$branch^{{commit}}"` で commit SHA に解決し、失敗したら停止する。解決した SHA を `target` に保持して `git checkout --no-overwrite-ignore --detach "$target" --` を実行する。checkout が非 0 なら失敗を報告し、ビルドや起動に進まず停止する。置換値をシェルコードとして再評価しない
+2. `branch={branch:sh}` で値を保持する。空なら fetch・ref 解決・checkout をすべて省略し、今のブランチのまま進める。非空なら `git fetch --prune origin` を実行し、失敗したら停止する。先頭の `origin/` があれば 1 回だけ除いた裸のブランチ名に正規化し、`git check-ref-format --branch "$branch"` が失敗したら（`main~1` などブランチ名でない値）停止する。`git rev-parse --verify --end-of-options "refs/remotes/origin/$branch^{{commit}}"` で commit SHA に解決し、失敗したら停止する。解決した SHA を `target` に保持して `git checkout --no-overwrite-ignore --detach "$target" --` を実行する。checkout が非 0 なら失敗を報告し、ビルドや起動に進まず停止する。置換値をシェルコードとして再評価しない
 3. `services/api` で毎回 `docker compose build` を実行し、非 0 なら失敗を報告して起動に進まず停止する。同じブランチの再実行でもビルドを省略しない。前回失敗したビルドを再試行でき、変更のないレイヤーはビルドキャッシュで再利用される
 4. `services/api` で `docker compose up -d` を実行し、非 0 なら失敗を報告して停止する。成功したら、`http://localhost/openapi.json` が 200 を返すまで最大 3 分待つ。返らなければ、ログを添えて失敗を返す。各画面は起動時に API からクライアントを生成するため、API を先に起動する
 5. 次の 3 つの画面を、tmux の `popup` セッションにある、作業ディレクトリが一致するペインで起動する。一致するペインが無い画面があれば、キーを送らずにこのスレッドで質問して待つ。このセッションの中では起動しない。セッションが終わると `nohup` で切り離しても止まるため
