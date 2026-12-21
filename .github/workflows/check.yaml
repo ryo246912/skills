@@ -28,6 +28,8 @@ jobs:
 
       - name: Lint
         run: mise run lint
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Verify generated packages match sources
         run: mise run check
