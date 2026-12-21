@@ -1,10 +1,11 @@
 ---
-description: work3 のリポジトリで開発サーバを起動する
+description: work3 のリポジトリでブランチを checkout し、API と管理画面の開発サーバを起動する
 args: "[ブランチ]"
 worktree: false
 ---
-1. `~/Programming/work3/example-app` に移動する
-2. ブランチ `{args}` が指定されていれば checkout する。空なら今のブランチのまま進める
-3. `pnpm install` を実行する
-4. `pnpm dev` をバックグラウンドで起動し、`http://localhost:3000` が応答するまで待つ
-5. 開く URL と、起動したプロセスの止め方を返す
+1. `~/Programming/work3/example-app` で `git status --short` を記録する。checkout で未コミットの変更が消えたり上書きされたりする場合は、止めて確認する
+2. ブランチ `{args}` が指定されていれば `origin` から fetch し、`origin/<ブランチ>` を detached で checkout する。空なら今のブランチのまま進める
+3. API の依存定義かマイグレーションが前回の HEAD から変わっていれば、`services/api` で API のイメージを作り直す
+4. `services/api` で `docker compose up -d` を実行し、`http://localhost/openapi.json` が 200 を返すまで待つ。管理画面は起動時に API からクライアントを生成するため、API を先に起動する
+5. 管理画面の開発サーバは、このセッションの中では起動しない。セッションが終わると `nohup` で切り離しても止まるため、tmux の `popup` セッションにある管理画面用ペイン（作業ディレクトリが `services/admin` のもの）へ `tmux send-keys` で `pnpm run dev` を送る
+6. `http://localhost:3001` が 200 を返すことを確かめ、開く URL、起動に使ったペイン、止め方（ペインで Ctrl+C、API は `make down`）を返す
