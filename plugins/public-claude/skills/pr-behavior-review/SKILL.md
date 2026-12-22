@@ -95,7 +95,7 @@ argument-hint: <PR番号またはURL>
 ## 6. 次回に活かす知見を個別ファイルへ保存する
 
 - 終了時（途中でBLOCKEDになった場合も）、今回のデータ準備・到達手順・ブラウザ操作から再利用できる知見を整理する。原因が未確認なら原因を断定せず、確認できた事実と次回の調査条件だけを書く。
-- `references/lesson-format.md`に従い、`~/.local/share/agent-lessons/behavor/<owner>/<repo>/<要点>.md`へ1知見1ファイルで保存する。frontmatterにタイトル・要約・対象repo・環境・日付・タグ・根拠と一意な引用符付きpermalinkを付け、本文に適用条件・手順・注意点を書く。
+- `references/lesson-format.md`に従い、選択した知見ルートの`<owner>/<repo>/<要点>.md`へ1知見1ファイルで保存する（`--lessons-dir`未指定時だけ`~/.local/share/agent-lessons/behavor`）。frontmatterにタイトル・要約・対象repo・環境・日付・タグ・根拠と一意な引用符付きpermalinkを付け、本文に適用条件・手順・注意点を書く。
 - ローカル保存後は自動commit・pushせず、同期が必要なことを伝える。通常の保存先では`mise run lessons:sync`をユーザーが実行し、今回の会話で同期まで明示的に依頼された場合だけスキルから実行する。`--lessons-dir`で別cloneを選択した場合は固定パスの`lessons:sync`を実行せず、既定cloneへ反映してからユーザーが同期する。保存成功とGitHubへの同期完了は区別する。
 - 保存前にタイトル・要約の一覧から重複を探す。既存知見と同じなら根拠や条件だけ追記・更新し、別ファイルを増やさない。本文・根拠の更新時はupdated_atも更新する。誤りを訂正する場合は変更理由と旧記録を残す。
 - 秘密値、個人情報、一時URL・一時レコードID、未確認の推測は保存しない。新しい権限を知見として追加しない。

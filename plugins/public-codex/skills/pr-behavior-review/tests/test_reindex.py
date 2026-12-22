@@ -1,12 +1,13 @@
 """Basic Memory実行環境がある場合、文書の保存例を実際に再索引して検証する。"""
 
 import importlib.util
+import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
 BINARY = os.environ.get("BEHAVIOR_BASIC_MEMORY_BIN") or shutil.which("basic-memory")
@@ -24,7 +25,7 @@ class ReindexTest(unittest.TestCase):
     def test_documented_note_remains_readable_after_reindex(self):
         example = (
             (SKILL / "references/lesson-format.md")
-            .read_text()
+            .read_text(encoding="utf-8")
             .split("```markdown\n", 1)[1]
             .split("\n```", 1)[0]
         )
@@ -34,7 +35,7 @@ class ReindexTest(unittest.TestCase):
             root = clone / "behavor"
             note = root / "example-org/example-app/preview-login-per-origin.md"
             note.parent.mkdir(parents=True)
-            note.write_text(example)
+            note.write_text(example, encoding="utf-8")
             expected = note.read_bytes()
             env = dict(
                 os.environ,
@@ -44,6 +45,7 @@ class ReindexTest(unittest.TestCase):
                 BASIC_MEMORY_HOME=str(base / "default"),
                 BASIC_MEMORY_SEMANTIC_SEARCH_ENABLED="false",
                 BASIC_MEMORY_AUTO_UPDATE="false",
+                PYTHONIOENCODING="utf-8",
             )
             for args in (
                 ["project", "add", "behavior-test", str(clone), "--no-wait"],
@@ -52,14 +54,48 @@ class ReindexTest(unittest.TestCase):
                 result = subprocess.run(
                     [BINARY, *args],
                     env=env,
+                    check=False,
                     capture_output=True,
                     text=True,
+                    encoding="utf-8",
                     timeout=180,
                 )
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertEqual(
                 note.read_bytes(), expected, "再索引によって保存形式が変更された"
             )
+            search = subprocess.run(
+                [
+                    BINARY,
+                    "tool",
+                    "search-notes",
+                    "agent-lessons/behavor/example-org/example-app/preview-login-per-origin",
+                    "--permalink",
+                    "--json",
+                    "--project",
+                    "behavior-test",
+                ],
+                env=env,
+                check=False,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                timeout=180,
+            )
+            self.assertEqual(search.returncode, 0, search.stdout + search.stderr)
+            matches = json.loads(search.stdout)["results"]
+            expected_permalink = (
+                "agent-lessons/behavor/example-org/example-app/preview-login-per-origin"
+            )
+            indexed = [
+                item for item in matches if item.get("permalink") == expected_permalink
+            ]
+            self.assertEqual(len(indexed), 1, search.stdout)
+            self.assertEqual(
+                indexed[0]["file_path"],
+                "behavor/example-org/example-app/preview-login-per-origin.md",
+            )
+            self.assertIn("別originのpreview環境", indexed[0]["content"])
             result = lessons.lesson_index(
                 None, "example-org/example-app", lessons_dir=root
             )

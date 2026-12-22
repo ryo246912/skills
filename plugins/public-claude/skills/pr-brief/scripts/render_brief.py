@@ -861,6 +861,7 @@ def check_manual_test(brief: dict) -> list[str]:
                 isinstance(path, str)
                 and path.strip()
                 and "\\" not in path
+                and str(PurePosixPath(path)) == path
                 and not PurePosixPath(path).is_absolute()
                 and ".." not in PurePosixPath(path).parts
                 and len(PurePosixPath(path).parts) == 4

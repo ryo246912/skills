@@ -1,6 +1,6 @@
 # 知見ファイルの保存と参照
 
-知見は `~/.local/share/agent-lessons/behavor/<owner>/<repo>/` に保存し、privateリポジトリ `ryo246912/agent-lessons` でGit管理する（ディレクトリ名は `behavor`）。認証情報・操作権限を含む `config.md` と成果物は従来のローカル保存・Git除外を維持する。
+知見は選択したcloneの `behavor/<owner>/<repo>/` に保存し（未指定時は `~/.local/share/agent-lessons/behavor/<owner>/<repo>/`）、privateリポジトリ `ryo246912/agent-lessons` でGit管理する（ディレクトリ名は `behavor`）。認証情報・操作権限を含む `config.md` と成果物は従来のローカル保存・Git除外を維持する。
 
 ## 初期化・保存・同期
 
@@ -11,6 +11,18 @@
 - ローカルで保存・読み直しを確認してSAVEDとする。自動commit・pushは行わず、`mise run lessons:sync` が既存教訓と合わせてsecretlint、commit、pull/rebase、push、Basic Memoryのreindexを行う。競合時は同期失敗として報告し、上書きしない。通常は同期が必要なことを伝え、ユーザーが`lessons:sync`を実行する。今回の会話で同期まで明示的に依頼された場合だけスキルから実行する。
 - 書き込めない場合は設定隣接lessons/へのフォールバックを作らずNOT_RUNを記録する。設定ファイルの書き込み可否とは独立して判断する。
 - 既存のharvest/review/escalation、SessionStartの教訓注入とは別の形式で扱う。frontmatterに `type: lesson` を付けず、動作確認時にこのスクリプトで必要な知見だけ読む。
+
+## 共有保存時の排他とpermalink検査
+
+- 既存知見の更新内容を組み立てる前に、選択cloneの `git rev-parse --absolute-git-dir` で得た実Gitディレクトリの `sync.lock` を `mkdir` で取得する。これはdotfilesの同期と同じ排他である。取得できなければ既存ロックを消さず、`NOT_RUN`と理由を記録する。初期一覧で読んだ本文をそのまま書き戻さず、取得後に対象ファイルを読み直して最新の根拠・訂正履歴へ今回の内容を統合する。
+- ロックを保持したまま保存先の実体検査・permalink検査・保存・読み直しを行う。ロック取得に成功したプロセスだけが終了時（失敗時も）に `rmdir` で解放する。ロック内で同期タスクを呼ばない。SAVEDの判定後に解放し、同期はその後に別途行う。
+- 本文選択用の一覧とは別に、次の専用検査で選択ルート全体の実permalinkを確認する。全repo・全環境・retiredを含むパスとpermalinkの実値だけを返し、本文や認証情報は出力しない。重複・読取エラー・不正なfrontmatterなら検査失敗として保存・同期を止める。新規候補のpermalinkは保存前に全既存ファイルの値と照合し、保存後も専用検査に成功してからSAVEDとする。
+
+```bash
+python3 <skill>/scripts/list_lessons.py --lessons-dir <選択clone>/behavor --check-permalinks
+```
+
+未指定時だけ既定cloneを使う。別cloneを選んだ場合も、検査から保存・引き継ぎまで同じルートを使う。
 
 ## ファイル名とfrontmatter
 
@@ -54,7 +66,7 @@ evidence: ["https://github.com/example-org/example-app/pull/123"]
 - 2026-11-15: PR #123で観測した内容を記録。
 ```
 
-- `permalink`: 必須の一意な引用符付き文字列。原則 `agent-lessons/behavor/<owner>/<repo>/<拡張子なしの要点>` を使う。既存値は保持し、新規値は一覧と照合して重複させない。旧知見の移行時にも保存前に付ける。Basic Memoryはpermalinkが無い・重複するとYAMLを書き直し、配列のブロック形式化などでこの一覧から読めなくなるため、同期前に確認する。
+- `permalink`: 必須の一意な引用符付き文字列。原則 `agent-lessons/behavor/<owner>/<repo>/<拡張子なしの要点>` を使う。既存値は保持し、新規値は下記の専用検査で既存の実値と照合して重複させない。旧知見の移行時にも保存前に付ける。Basic Memoryはpermalinkが無い・重複するとYAMLを書き直し、配列のブロック形式化などでこの一覧から読めなくなるため、同期前に確認する。
 - `repository`: 対象のowner/repo。異なるrepoの情報を混ぜない。
 - `environment`: `local` / `staging` / `all`。共通の知見だけallにする。
 - `status`: `active` / `retired`。無効になった知見は消さずretiredにし、訂正理由を書く。

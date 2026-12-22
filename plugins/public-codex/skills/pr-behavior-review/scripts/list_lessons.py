@@ -68,6 +68,34 @@ def repository_directories(root: Path, components: list[str]) -> list[Path]:
     return directories
 
 
+def lesson_root(config: Path | None, lessons_dir: Path | None) -> Path:
+    if config is not None and lessons_dir is not None:
+        raise ValueError("--configと--lessons-dirは同時に指定できない")
+    if config is not None:
+        parent = config.resolve(strict=True).parent
+        directory = parent / "lessons"
+    else:
+        directory = lessons_dir or Path.home() / ".local/share/agent-lessons/behavor"
+        directory = directory.expanduser().absolute()
+        if directory.name != "behavor":
+            raise ValueError(
+                "--lessons-dirはagent-lessonsのbehavorディレクトリを指定する"
+            )
+        parent = directory.parent.resolve(strict=True)
+    if not parent.is_dir():
+        raise ValueError("知見cloneの親がディレクトリではない")
+    if directory.is_symlink():
+        raise ValueError("知見ルートにsymlinkは使えない")
+    root = directory.resolve()
+    if root != parent / directory.name:
+        raise ValueError("知見ルートのsymlinkで保存先を変更できない")
+    if config is None and not root.exists():
+        raise ValueError("知見ルートが未初期化。lessons:setupで初期化する")
+    if root.exists() and not root.is_dir():
+        raise ValueError("知見ルートがディレクトリではない")
+    return root
+
+
 def lesson_index(
     config: Path | None,
     repository: str,
@@ -82,26 +110,8 @@ def lesson_index(
         for part in components
     ):
         raise ValueError("repoはowner/repoで指定する")
-    if config is not None and lessons_dir is not None:
-        raise ValueError("--configと--lessons-dirは同時に指定できない")
-    if config is not None:
-        parent = config.resolve(strict=True).parent
-        directory = parent / "lessons"
-    else:
-        directory = lessons_dir or Path.home() / ".local/share/agent-lessons/behavor"
-        directory = directory.expanduser().absolute()
-        if directory.name != "behavor":
-            raise ValueError(
-                "--lessons-dirはagent-lessonsのbehavorディレクトリを指定する"
-            )
-        parent = directory.parent.resolve(strict=True)
-    if directory.is_symlink():
-        raise ValueError("知見ルートにsymlinkは使えない")
-    root = directory.resolve()
-    if root != parent / directory.name:
-        raise ValueError("知見ルートのsymlinkで保存先を変更できない")
-    if root.exists() and not root.is_dir():
-        raise ValueError("知見ルートがディレクトリではない")
+    root = lesson_root(config, lessons_dir)
+    directory = root
     prefix = directory.name
     directories = repository_directories(root, components)
     rows, warnings = [], []
@@ -192,6 +202,45 @@ def lesson_index(
     return {"lessons": rows, "warnings": warnings}
 
 
+def check_permalinks(lessons_dir: Path | None = None) -> dict:
+    """本文を返さず、全repo・全環境・retiredを含む実値の一意性を検査する。"""
+    root = lesson_root(None, lessons_dir)
+    seen = {}
+    for owner in sorted(root.iterdir()):
+        if owner.is_symlink() or not owner.is_dir():
+            raise ValueError("知見ownerが通常ディレクトリではない")
+        for repository in sorted(owner.iterdir()):
+            if repository.is_symlink() or not repository.is_dir():
+                raise ValueError("知見repoが通常ディレクトリではない")
+            for path in sorted(repository.iterdir()):
+                if path.suffix != ".md":
+                    continue
+                if path.is_symlink() or not path.is_file():
+                    raise ValueError("permalink検査対象が通常ファイルではない")
+                item = metadata(path)
+                if (
+                    type(item.get("schema_version")) is not int
+                    or item["schema_version"] != 1
+                ):
+                    raise UnsupportedSchemaVersionError(
+                        "permalink検査対象に未対応のschema_versionがある"
+                    )
+                permalink = item.get("permalink")
+                if not isinstance(permalink, str) or not permalink.strip():
+                    raise ValueError(f"{path.relative_to(root)}: permalinkが不正")
+                if permalink in seen:
+                    raise ValueError(
+                        f"permalinkが重複: {seen[permalink]} / {path.relative_to(root)}"
+                    )
+                seen[permalink] = str(path.relative_to(root))
+    return {
+        "permalinks": [
+            {"path": f"behavor/{path}", "permalink": value}
+            for value, path in seen.items()
+        ]
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group()
@@ -201,18 +250,32 @@ def main() -> int:
         type=Path,
         help="知見ルート（既定: ~/.local/share/agent-lessons/behavor）",
     )
-    parser.add_argument("--repo", required=True)
+    parser.add_argument("--repo")
+    parser.add_argument(
+        "--check-permalinks",
+        action="store_true",
+        help="全知見のpermalink一意性だけを検査する",
+    )
     parser.add_argument("--environment", choices=("local", "staging"))
     parser.add_argument("--query", default="")
     args = parser.parse_args()
     try:
-        result = lesson_index(
-            args.config,
-            args.repo,
-            args.environment,
-            args.query,
-            lessons_dir=args.lessons_dir,
-        )
+        if args.check_permalinks:
+            if args.config or args.repo or args.environment or args.query:
+                parser.error(
+                    "permalink検査に--config・--repo・--environment・--queryは指定できない"
+                )
+            result = check_permalinks(args.lessons_dir)
+        elif not args.repo:
+            parser.error("一覧には--repoが必要")
+        else:
+            result = lesson_index(
+                args.config,
+                args.repo,
+                args.environment,
+                args.query,
+                lessons_dir=args.lessons_dir,
+            )
     except (ValueError, OSError) as error:
         parser.error(str(error))
     print(json.dumps(result, ensure_ascii=False, indent=2))

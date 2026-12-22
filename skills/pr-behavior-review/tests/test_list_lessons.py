@@ -1,8 +1,8 @@
 import importlib.util
 import json
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/list_lessons.py"
@@ -23,19 +23,19 @@ class LessonIndexTests(unittest.TestCase):
     def write(self, name="login", **overrides):
         path = self.root / "Owner/Repo" / (name + ".md")
         path.parent.mkdir(parents=True, exist_ok=True)
-        values = dict(
-            schema_version=1,
-            permalink=f"agent-lessons/behavor/owner/repo/{name}",
-            title="Login",
-            summary="Preview login",
-            repository="owner/repo",
-            environment="local",
-            status="active",
-            created_at="2026-11-15",
-            updated_at="2026-11-15",
-            tags=["auth"],
-            evidence=[],
-        )
+        values = {
+            "schema_version": 1,
+            "permalink": f"agent-lessons/behavor/owner/repo/{name}",
+            "title": "Login",
+            "summary": "Preview login",
+            "repository": "owner/repo",
+            "environment": "local",
+            "status": "active",
+            "created_at": "2026-11-15",
+            "updated_at": "2026-11-15",
+            "tags": ["auth"],
+            "evidence": [],
+        }
         values.update(overrides)
         path.write_text(
             "---\n"
@@ -61,11 +61,58 @@ class LessonIndexTests(unittest.TestCase):
         self.assertNotIn("BODY MUST NOT BE LISTED", json.dumps(result))
         self.assertEqual(result["warnings"], [])
 
-    def test_missing_behavor_is_empty_but_missing_clone_is_error(self):
+    def test_missing_behavor_is_error_but_initialized_empty_is_valid(self):
+        with self.assertRaisesRegex(ValueError, "未初期化"):
+            self.index()
+        self.root.mkdir()
         self.assertEqual(self.index()["lessons"], [])
+        self.root.rmdir()
         self.clone.rmdir()
         with self.assertRaises(FileNotFoundError):
             self.index()
+
+    def test_clone_parent_must_be_directory(self):
+        self.clone.rmdir()
+        self.clone.write_text("file", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            self.index()
+
+    def test_permalink_validation_includes_other_repos_retired_and_environments(self):
+        path = self.write()
+        self.write(
+            "retired",
+            status="retired",
+            environment="staging",
+            permalink="agent-lessons/behavor/owner/repo/login",
+        )
+        with self.assertRaisesRegex(ValueError, "重複"):
+            lessons.check_permalinks(self.root)
+        (path.parent / "retired.md").unlink()
+        other = self.root / "other/repo/other.md"
+        other.parent.mkdir(parents=True)
+        other.write_bytes(path.read_bytes())
+        with self.assertRaisesRegex(ValueError, "重複"):
+            lessons.check_permalinks(self.root)
+        other.unlink()
+        self.assertEqual(
+            lessons.check_permalinks(self.root),
+            {
+                "permalinks": [
+                    {
+                        "path": "behavor/Owner/Repo/login.md",
+                        "permalink": "agent-lessons/behavor/owner/repo/login",
+                    }
+                ]
+            },
+        )
+
+    def test_permalink_validation_rejects_unreadable_or_unsupported_notes(self):
+        path = self.write(schema_version=2)
+        with self.assertRaises(lessons.UnsupportedSchemaVersionError):
+            lessons.check_permalinks(self.root)
+        path.write_bytes(b"---\npermalink: nope\n---\n")
+        with self.assertRaises(ValueError):
+            lessons.check_permalinks(self.root)
 
     def test_explicit_root_and_legacy_migration(self):
         self.write()
