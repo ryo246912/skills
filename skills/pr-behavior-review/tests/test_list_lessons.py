@@ -125,7 +125,7 @@ class LessonIndexTests(unittest.TestCase):
     def test_permalink_gate_rejects_repository_names_unselectable_by_index(self):
         original = self.write()
         content = original.read_text(encoding="utf-8")
-        for owner, repository in (("owner name", "repo"), ("owner", "repo name")):
+        for owner, repository in (("owner name", "repo"), ("other-owner", "repo name")):
             name = f"{owner}/{repository}"
             with self.subTest(repository=name):
                 path = self.root / owner / repository / "invalid.md"
@@ -141,6 +141,7 @@ class LessonIndexTests(unittest.TestCase):
                 path.unlink()
                 path.parent.rmdir()
                 path.parent.parent.rmdir()
+        self.assertTrue(original.is_file())
 
     def test_permalink_gate_uses_full_schema_before_save(self):
         path = self.write()
