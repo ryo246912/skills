@@ -113,11 +113,34 @@ class LessonIndexTests(unittest.TestCase):
 
     def test_permalink_validation_rejects_unreadable_or_unsupported_notes(self):
         path = self.write(schema_version=2)
-        with self.assertRaises(lessons.UnsupportedSchemaVersionError):
+        with self.assertRaisesRegex(
+            lessons.UnsupportedSchemaVersionError,
+            r"Owner/Repo/login\.md: schema_version=2.*permalink検査を停止する",
+        ):
             lessons.check_permalinks(self.root)
         path.write_bytes(b"---\npermalink: nope\n---\n")
         with self.assertRaises(ValueError):
             lessons.check_permalinks(self.root)
+
+    def test_permalink_gate_rejects_repository_names_unselectable_by_index(self):
+        original = self.write()
+        content = original.read_text(encoding="utf-8")
+        for owner, repository in (("owner name", "repo"), ("owner", "repo name")):
+            name = f"{owner}/{repository}"
+            with self.subTest(repository=name):
+                path = self.root / owner / repository / "invalid.md"
+                path.parent.mkdir(parents=True)
+                path.write_text(
+                    content.replace('repository: "owner/repo"', f'repository: "{name}"'),
+                    encoding="utf-8",
+                )
+                with self.assertRaisesRegex(ValueError, "repoはowner/repoで指定する"):
+                    lessons.check_permalinks(self.root)
+                with self.assertRaisesRegex(ValueError, "repoはowner/repoで指定する"):
+                    lessons.lesson_index(None, name, lessons_dir=self.root)
+                path.unlink()
+                path.parent.rmdir()
+                path.parent.parent.rmdir()
 
     def test_permalink_gate_uses_full_schema_before_save(self):
         path = self.write()
@@ -182,7 +205,10 @@ class LessonIndexTests(unittest.TestCase):
 
     def test_unknown_schema_stops_index_and_malformed_warns(self):
         path = self.write(schema_version=2, permalink=None)
-        with self.assertRaises(lessons.UnsupportedSchemaVersionError):
+        with self.assertRaisesRegex(
+            lessons.UnsupportedSchemaVersionError,
+            r"behavor/Owner/Repo/login\.md: schema_version=2.*一覧取得を停止する",
+        ):
             self.index()
         path.write_text("---\nschema_version: nope\n---\n")
         self.assertEqual(len(self.index()["warnings"]), 1)

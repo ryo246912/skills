@@ -68,11 +68,21 @@ def repository_directories(root: Path, components: list[str]) -> list[Path]:
     return directories
 
 
+def repository_components(repository: str) -> list[str]:
+    components = repository.split("/")
+    if len(components) != 2 or any(
+        part in {".", ".."} or not re.fullmatch(r"[A-Za-z0-9_.-]+", part)
+        for part in components
+    ):
+        raise ValueError(f"repoはowner/repoで指定する: {repository}")
+    return components
+
+
 def validate_metadata(item: dict, repository: str, *, require_permalink: bool) -> None:
     version = item.get("schema_version")
     if type(version) is int and version > 1:
         raise UnsupportedSchemaVersionError(
-            f"schema_version={version}は未対応。一覧取得を停止する"
+            f"schema_version={version}は未対応"
         )
     if require_permalink and (
         not isinstance(item.get("permalink"), str) or not item["permalink"].strip()
@@ -141,12 +151,7 @@ def lesson_index(
     *,
     lessons_dir: Path | None = None,
 ) -> dict:
-    components = repository.split("/")
-    if len(components) != 2 or any(
-        part in {".", ".."} or not re.fullmatch(r"[A-Za-z0-9_.-]+", part)
-        for part in components
-    ):
-        raise ValueError("repoはowner/repoで指定する")
+    components = repository_components(repository)
     root = lesson_root(config, lessons_dir)
     directory = root
     prefix = directory.name
@@ -193,8 +198,10 @@ def lesson_index(
                     },
                 }
             )
-        except UnsupportedSchemaVersionError:
-            raise
+        except UnsupportedSchemaVersionError as error:
+            raise UnsupportedSchemaVersionError(
+                f"{relative_path}: {error}。一覧取得を停止する"
+            ) from error
         except (ValueError, OSError, UnicodeError) as error:
             warnings.append({"path": relative_path, "reason": str(error)})
     return {"lessons": rows, "warnings": warnings}
@@ -210,15 +217,20 @@ def check_permalinks(lessons_dir: Path | None = None) -> dict:
         for repository in sorted(owner.iterdir()):
             if repository.is_symlink() or not repository.is_dir():
                 raise ValueError("知見repoが通常ディレクトリではない")
+            repository_name = f"{owner.name}/{repository.name}"
+            repository_components(repository_name)
             for path in sorted(repository.iterdir()):
                 if path.suffix != ".md":
                     continue
                 if path.is_symlink() or not path.is_file():
                     raise ValueError("permalink検査対象が通常ファイルではない")
-                item = metadata(path)
-                validate_metadata(
-                    item, f"{owner.name}/{repository.name}", require_permalink=True
-                )
+                try:
+                    item = metadata(path)
+                    validate_metadata(item, repository_name, require_permalink=True)
+                except UnsupportedSchemaVersionError as error:
+                    raise UnsupportedSchemaVersionError(
+                        f"{path.relative_to(root).as_posix()}: {error}。permalink検査を停止する"
+                    ) from error
                 permalink = item["permalink"]
                 if permalink in seen:
                     raise ValueError(
