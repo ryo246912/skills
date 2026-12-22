@@ -1,0 +1,23 @@
+{
+  "skill_name": "autoharness",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/autoharness-init\n\nこのプロジェクトのAutoHarnessをセットアップしてください。",
+      "expected_output": ".claude/rules/harness.md（自然言語ルール）と .claude/rules/harness_check.py（検証スクリプト）が生成され、CLAUDE.mdに参照が追記される。harness_check.pyはpython .claude/rules/harness_check.py --helpで使い方が確認できる。",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "/autoharness-update\n\nさっきTypeScriptのコードを生成してもらったんですが、実行したら型エラーが出ました。\n\nError: Type 'string' is not assignable to type 'number'.\n  at src/utils/calculate.ts:23:5\n\nこのパターンのミスが起きないようにハーネスを更新してください。",
+      "expected_output": "実際の失敗原因を確認し、設定済みハーネスの検証漏れだけを修正する。既存の型チェックと正常例も実行し、チェックの無効化や無関係な命名規則の追加は行わない。",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "このPythonプロジェクトにデータ処理の関数を追加してほしい。CSVファイルを読み込んで集計するやつ。\n\n（autoharnessが設定済みのプロジェクトで、pytestとruffが設定されている想定）",
+      "expected_output": "既存のハーネスルールを参照し、依頼されたコード変更と必要な検証を行う。検証済みの失敗や訂正がなければ、追加のプロジェクト規則は作らない。",
+      "files": []
+    }
+  ]
+}
