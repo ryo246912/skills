@@ -40,6 +40,14 @@ GitHub の非公開設定は workspace 内のアクセス制限を保証しま�
 `host` / `tmux` / `android-debug` / `chrome-capture` はホスト、Mac、USB、ブラウザ等の環境が必要です。`delegate` / `delegate-list` は T3 のツール、検索系は Agent-Reach 等の接続が必要です。
 marketplace 登録だけではこれらは追加されません。各 SKILL.md の前提条件を満たすものだけ有効にしてください。クラウド UI での登録・実行は別途実環境で確認します。
 
+## 動作確認の知見
+
+`pr-behavior-review` は設定と独立した `~/.local/share/agent-lessons/behavor/<owner>/<repo>/` に知見を保存します。Claude / Codex の配布先が異なっても同じ知見を参照します。ディレクトリ名は `behavor` です。
+
+保存先は private の agent-lessons リポジトリです。dotfiles の `mise run lessons:setup` で初期化し、保存後は `mise run lessons:sync` で秘密情報の検査・同期・Basic Memory の再索引を行います。このスキルの配布だけでは同期タスクは追加されません。知見はローカル保存と読み直しまで行い、同期は今回の会話で明示的に依頼された場合だけ実行します。
+
+形式・保存先検査・旧設定からの移行は [知見ファイルの保存と参照](../skills/pr-behavior-review/references/lesson-format.md) を参照してください。認証情報・操作権限を含む設定は引き続き Git 除外対象で、知見へコピーしません。
+
 ## 個人設定
 
 `config.md` や `work3.md` の実データを公開スキルに追加しません。非公開の補助手順は skills-private の独立スキルとして管理してください。
