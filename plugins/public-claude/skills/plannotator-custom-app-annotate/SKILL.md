@@ -3,6 +3,7 @@ name: plannotator-custom-app-annotate
 description: >-
   devcontainer 内のローカルアプリをホストブラウザで確認し、Plannotator でレビューを受けるときに使う。依存サービスの起動、SSH
   リバーストンネルの準備、レビュー終了までの待機を扱う。
+argument-hint: <app-url> <port> [port...]
 ---
 # Plannotator でローカルアプリをレビューする
 

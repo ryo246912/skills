@@ -4,6 +4,8 @@ description: devcontainer 内のローカルアプリをホストブラウザで
 targets:
   - claudecode
   - codexcli
+claudecode:
+  argument-hint: "<app-url> <port> [port...]"
 ---
 
 # Plannotator でローカルアプリをレビューする
