@@ -41,9 +41,10 @@ Claude Code は `/autoharness-init` / `/autoharness-update`、Codex は
 ## 設定済みハーネスの利用
 
 プロジェクトのハーネスルールに従って、変更前後に必要な検証を行う。
-CLI は標準出力へ一つの JSON を返し、進捗は標準エラーへ出す。
+検証実行時の CLI は標準出力へ一つの JSON を返し、進捗は標準エラーへ出す。
 JSON は `passed`、`failed_checks`、各チェックの `results` を持つ。
-終了コードは全チェック成功なら 0、失敗・タイムアウト・未設定なら 1。
+検証の終了コードは全チェック成功なら 0、失敗・タイムアウト・未設定なら 1。
+`--help` / `-h` は例外としてテキストの使い方を表示し、チェックを実行せず 0 で終了する。
 
 ```bash
 python3 .claude/rules/harness_check.py
@@ -52,7 +53,7 @@ python3 .claude/rules/harness_check.py -- 'src/space name.py' '-leading.py'
 
 引数を指定しても `FILE_CHECKS` に含まれないチェックはプロジェクト全体を検証する。
 パスはプロジェクトルートからの相対パス、または絶対パスで渡す。
-ログが長い場合は冒頭と末尾を保持し、`stdout_truncated` / `stderr_truncated` を true にする。
+ログは読み取り中から固定サイズのバッファへ収集する。長い場合は省略表示を含め各ストリームを最大 `LOG_LIMIT` 文字に収め、冒頭と末尾を保持し、`stdout_truncated` / `stderr_truncated` を true にする。
 
 ## 更新
 

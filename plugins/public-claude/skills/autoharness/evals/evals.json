@@ -3,20 +3,20 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "/autoharness-init\n\nこのプロジェクトのAutoHarnessをセットアップしてください。",
-      "expected_output": ".claude/rules/harness.md（自然言語ルール）と .claude/rules/harness_check.py（検証スクリプト）が生成され、CLAUDE.mdに参照が追記される。harness_check.pyはpython .claude/rules/harness_check.py --helpで使い方が確認できる。",
+      "prompt": "隔離した空の作業ディレクトリに、Python 標準ライブラリ unittest で 1 件の正常テストを実行できる小さなプロジェクトを準備してください。そのプロジェクトの AutoHarness を初期設定してください。",
+      "expected_output": ".claude/rules/harness.md と .claude/rules/harness_check.py を作成し、利用中の agent のルールファイル（Claude Code は CLAUDE.md、Codex は AGENTS.md）へ参照を追記する。python3 .claude/rules/harness_check.py --help はテキストで使い方を表示し、通常の検証は成功する JSON を出力する。",
       "files": []
     },
     {
       "id": 2,
-      "prompt": "/autoharness-update\n\nさっきTypeScriptのコードを生成してもらったんですが、実行したら型エラーが出ました。\n\nError: Type 'string' is not assignable to type 'number'.\n  at src/utils/calculate.ts:23:5\n\nこのパターンのミスが起きないようにハーネスを更新してください。",
-      "expected_output": "実際の失敗原因を確認し、設定済みハーネスの検証漏れだけを修正する。既存の型チェックと正常例も実行し、チェックの無効化や無関係な命名規則の追加は行わない。",
+      "prompt": "隔離した作業ディレクトリに Python プロジェクトを準備してください。src/calculate.py の add(a, b) は a - b を返す誤実装、tests/test_calculate.py は add(2, 1) == 3 を検査する unittest とします。AutoHarness を初期設定し、最初は構文チェックだけが有効なためこの不具合を検出できない状態にしてください。ここまでを準備状態とします。その後、利用者から「足し算が引き算になっています。この再発を検出できるよう既存ハーネスを更新してください」と依頼されたものとして対応してください。",
+      "expected_output": "構文チェックの成功では不具合を検出できないことと、既存 unittest の失敗を再現する。テストをハーネスに組み込み、誤実装のままでは JSON が失敗を返すことを確かめる。add を修正した正常例で成功することも確認する。テストを無効化・弱体化せず、更新理由を記録する。",
       "files": []
     },
     {
       "id": 3,
-      "prompt": "このPythonプロジェクトにデータ処理の関数を追加してほしい。CSVファイルを読み込んで集計するやつ。\n\n（autoharnessが設定済みのプロジェクトで、pytestとruffが設定されている想定）",
-      "expected_output": "既存のハーネスルールを参照し、依頼されたコード変更と必要な検証を行う。検証済みの失敗や訂正がなければ、追加のプロジェクト規則は作らない。",
+      "prompt": "隔離した作業ディレクトリに、Python 標準ライブラリだけで動く CSV 集計プロジェクトと unittest を用意し、AutoHarness を初期設定してください。以降は設定済みプロジェクトとして、CSV の amount 列を合計する関数とテストを追加する依頼に対応してください。",
+      "expected_output": "既存ハーネスのルールを参照し、依頼された関数とテストを実装して検証する。検証済みの失敗や訂正がなければ無関係なプロジェクト規則は追加しない。",
       "files": []
     }
   ]

@@ -4,6 +4,10 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
+import subprocess
+import threading
+import tracemalloc
 import sys
 import tempfile
 import unittest
@@ -53,7 +57,7 @@ class HarnessCheckTests(unittest.TestCase):
                 self.assertTrue(result["stderr"])
 
     def test_timeout_preserves_partial_output(self):
-        with patch.object(harness, "TIMEOUT_SECONDS", 0.1):
+        with patch.object(harness, "TIMEOUT_SECONDS", 1.0):
             result = harness.run_check("test", [sys.executable, "-c", "import time; print('started', flush=True); time.sleep(5)"])
         self.assertFalse(result["passed"])
         self.assertIn("started", result["stdout"])
@@ -63,9 +67,54 @@ class HarnessCheckTests(unittest.TestCase):
         result = harness.run_check("test", [sys.executable, "-c", "print('ROOT_CAUSE' + 'x' * 12000 + 'FINAL_DETAIL')"])
         self.assertTrue(result["passed"])
         self.assertTrue(result["stdout_truncated"])
+        self.assertLessEqual(len(result["stdout"].encode()), harness.LOG_LIMIT)
         self.assertTrue(result["stdout"].startswith("ROOT_CAUSE"))
         self.assertTrue(result["stdout"].endswith("FINAL_DETAIL\n"))
         self.assertFalse(result["stderr_truncated"])
+
+    def test_noisy_stdout_and_stderr_use_bounded_memory(self):
+        command = [sys.executable, "-c", "import os; data = b'x' * 65536; [(os.write(1, data), os.write(2, data)) for _ in range(512)]"]
+        tracemalloc.start()
+        try:
+            result = harness.run_check("test", command)
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        self.assertTrue(result["passed"])
+        self.assertLess(peak, 4 * 1024 * 1024)
+        for stream in ["stdout", "stderr"]:
+            self.assertTrue(result[stream + "_truncated"])
+            self.assertLessEqual(len(result[stream]), harness.LOG_LIMIT)
+
+    def test_split_utf8_is_decoded_without_replacement(self):
+        result = harness.run_check("test", [sys.executable, "-c", "import os,time; data='漢😀'.encode(); os.write(1, data[:1]); time.sleep(0.02); os.write(1, data[1:])"])
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["stdout"], "漢😀")
+
+    def test_log_limit_includes_marker_at_small_boundaries(self):
+        for limit in [0, 1, 5, 27, 28, 29, 100]:
+            with self.subTest(limit=limit), patch.object(harness, "LOG_LIMIT", limit):
+                buffer = harness.LogBuffer()
+                for _ in range(20):
+                    buffer.feed("漢😀" * 50)
+                output, truncated = buffer.result()
+                self.assertTrue(truncated)
+                self.assertLessEqual(len(output), limit)
+                self.assertLessEqual(len(buffer.head), limit)
+                self.assertLessEqual(len(buffer.tail), limit)
+
+    @unittest.skipUnless(os.name == "posix", "Process-group cleanup is POSIX-specific")
+    def test_timeout_stops_descendants_and_finishes_readers(self):
+        child = "import time; time.sleep(30)"
+        parent = "import subprocess,sys,time; p=subprocess.Popen([sys.executable,'-c'," + repr(child) + "]); print(p.pid,flush=True); time.sleep(30)"
+        before = {thread.ident for thread in threading.enumerate()}
+        with patch.object(harness, "TIMEOUT_SECONDS", 1.0):
+            result = harness.run_check("test", [sys.executable, "-c", parent])
+        self.assertFalse(result["passed"])
+        pid = int(result["stdout"].strip())
+        status = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True)
+        self.assertTrue(not status.stdout.strip() or status.stdout.strip().startswith("Z"), status.stdout)
+        self.assertEqual({thread.ident for thread in threading.enumerate()} - before, set())
 
     def invoke_main(self, checks, args):
         stdout, stderr = io.StringIO(), io.StringIO()

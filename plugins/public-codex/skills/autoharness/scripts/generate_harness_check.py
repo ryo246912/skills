@@ -4,10 +4,15 @@
 ファイル単位の実行を検証済みのチェックだけ FILE_CHECKS に登録する。
 """
 
+import codecs
 import json
+import os
+import signal
 import shlex
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -24,21 +29,66 @@ TIMEOUT_SECONDS = 60
 LOG_LIMIT = 10000
 
 
-def bounded_log(output: str | bytes | None) -> tuple[str, bool]:
-    """出力を文字列にし、長いログは冒頭と末尾を保存する。"""
-    if isinstance(output, bytes):
-        output = output.decode("utf-8", errors="replace")
-    output = output or ""
-    if len(output) <= LOG_LIMIT:
-        return output, False
-    half = LOG_LIMIT // 2
-    return output[:half] + "\n... output truncated ...\n" + output[-half:], True
+class LogBuffer:
+    """読み取り中も冒頭・末尾だけを保持し、文字数上限内で結果を返す。"""
+
+    def __init__(self):
+        """ストリームごとの固定サイズバッファを用意する。"""
+        self.limit = max(0, LOG_LIMIT)
+        self.head = ""
+        self.tail = ""
+        self.total = 0
+        self.lock = threading.Lock()
+
+    def feed(self, text: str) -> None:
+        """チャンクを取り込み、保持量をストリームの長さに依存させない。"""
+        with self.lock:
+            self.total += len(text)
+            self.head += text[:max(0, self.limit - len(self.head))]
+            self.tail = (self.tail + text)[-self.limit:] if self.limit else ""
+
+    def result(self) -> tuple[str, bool]:
+        """省略表示も上限に含め、短いログはそのまま返す。"""
+        with self.lock:
+            if self.total <= self.limit:
+                return self.head, False
+            marker = "\n... output truncated ...\n"[:self.limit]
+            room = self.limit - len(marker)
+            head_size = (room + 1) // 2
+            tail_size = room // 2
+            tail = self.tail[-tail_size:] if tail_size else ""
+            return self.head[:head_size] + marker + tail, True
+
+
+def drain(stream, buffer: LogBuffer, errors: list[str]) -> None:
+    """パイプを排出し、UTF-8 の文字がチャンク間で分かれても正しく復号する。"""
+    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+    try:
+        with stream:
+            while chunk := stream.read1(65536):
+                buffer.feed(decoder.decode(chunk))
+            buffer.feed(decoder.decode(b"", final=True))
+    except OSError as error:
+        errors.append(str(error))
+
+
+def stop_check(process) -> None:
+    """タイムアウトしたチェックを停止し、POSIX では同じグループの子も止める。"""
+    try:
+        if os.name == "posix":
+            os.killpg(process.pid, signal.SIGKILL)
+        else:
+            process.kill()
+    except ProcessLookupError:
+        pass
+    process.wait()
 
 
 def run_check(name: str, cmd: list[str], files: list[str] | None = None) -> dict:
-    """argv をシェルに渡さず実行し、失敗も JSON に格納できる結果として返す。"""
+    """argv をシェルに渡さず実行し、固定量のログと終了状態を返す。"""
     outcome = {"passed": False, "command": "", "returncode": -1}
-    stdout = stderr = ""
+    stdout, stderr = LogBuffer(), LogBuffer()
+    errors = []
     try:
         if not isinstance(cmd, list) or not cmd or not all(isinstance(arg, str) for arg in cmd):
             raise ValueError("チェックは実行ファイルと引数の非空配列で指定してください")
@@ -47,22 +97,33 @@ def run_check(name: str, cmd: list[str], files: list[str] | None = None) -> dict
             # Relative paths stay positional even when their basename starts with '-'.
             argv.extend(str(Path(file)) if Path(file).is_absolute() else "./" + file for file in files)
         outcome["command"] = shlex.join(argv)
-        result = subprocess.run(
-            argv, shell=False, cwd=PROJECT_ROOT, capture_output=True,
-            text=True, errors="replace", timeout=TIMEOUT_SECONDS,
-        )
-        outcome.update(passed=result.returncode == 0, returncode=result.returncode)
-        stdout, stderr = result.stdout, result.stderr
-    except subprocess.TimeoutExpired as error:
-        stdout = error.stdout
-        partial = error.stderr or ""
-        if isinstance(partial, bytes):
-            partial = partial.decode("utf-8", errors="replace")
-        stderr = partial + f"\nタイムアウト（{TIMEOUT_SECONDS}秒）"
+        process = subprocess.Popen(argv, shell=False, cwd=PROJECT_ROOT,
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   start_new_session=os.name == "posix")
+        workers = [threading.Thread(target=drain, args=(stream, buffer, errors), daemon=True)
+                   for stream, buffer in [(process.stdout, stdout), (process.stderr, stderr)]]
+        for worker in workers:
+            worker.start()
+        deadline = time.monotonic() + TIMEOUT_SECONDS
+        try:
+            process.wait(timeout=TIMEOUT_SECONDS)
+            for worker in workers:
+                worker.join(timeout=max(0, deadline - time.monotonic()))
+            if any(worker.is_alive() for worker in workers):
+                raise subprocess.TimeoutExpired(argv, TIMEOUT_SECONDS)
+            outcome.update(passed=process.returncode == 0, returncode=process.returncode)
+        except subprocess.TimeoutExpired:
+            stop_check(process)
+            for worker in workers:
+                worker.join(timeout=1)
+            stderr.feed(f"\nタイムアウト（{TIMEOUT_SECONDS}秒）")
+        if errors:
+            outcome["passed"] = False
+            stderr.feed("\nログ読み取り失敗: " + "; ".join(errors))
     except (OSError, ValueError) as error:
-        stderr = str(error)
-    outcome["stdout"], outcome["stdout_truncated"] = bounded_log(stdout)
-    outcome["stderr"], outcome["stderr_truncated"] = bounded_log(stderr)
+        stderr.feed(str(error))
+    outcome["stdout"], outcome["stdout_truncated"] = stdout.result()
+    outcome["stderr"], outcome["stderr_truncated"] = stderr.result()
     return outcome
 
 
