@@ -5,11 +5,13 @@ import importlib.util
 import io
 import json
 import os
+import shutil
 import subprocess
-import threading
-import tracemalloc
 import sys
 import tempfile
+import threading
+import time
+import tracemalloc
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -105,6 +107,9 @@ class HarnessCheckTests(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "posix", "Process-group cleanup is POSIX-specific")
     def test_timeout_stops_descendants_and_finishes_readers(self):
+        ps = shutil.which("ps")
+        if ps is None:
+            self.skipTest("ps is unavailable")
         child = "import time; time.sleep(30)"
         parent = "import subprocess,sys,time; p=subprocess.Popen([sys.executable,'-c'," + repr(child) + "]); print(p.pid,flush=True); time.sleep(30)"
         before = {thread.ident for thread in threading.enumerate()}
@@ -112,15 +117,34 @@ class HarnessCheckTests(unittest.TestCase):
             result = harness.run_check("test", [sys.executable, "-c", parent])
         self.assertFalse(result["passed"])
         pid = int(result["stdout"].strip())
-        status = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True)
+        status = subprocess.run([ps, "-o", "stat=", "-p", str(pid)], check=False, capture_output=True, text=True)
         self.assertTrue(not status.stdout.strip() or status.stdout.strip().startswith("Z"), status.stdout)
         self.assertEqual({thread.ident for thread in threading.enumerate()} - before, set())
 
+    @unittest.skipUnless(os.name == "posix", "Process-group cleanup is POSIX-specific")
+    def test_exited_parent_with_inherited_pipes_preserves_exit_status(self):
+        child = "import time; time.sleep(30)"
+        for code in [0, 7]:
+            with self.subTest(code=code):
+                parent = ("import subprocess,sys; subprocess.Popen([sys.executable,'-c',"
+                          + repr(child) + "]); print('parent done',flush=True); sys.exit(" + str(code) + ")")
+                before = {thread.ident for thread in threading.enumerate()}
+                started = time.monotonic()
+                with patch.object(harness, "TIMEOUT_SECONDS", 5):
+                    result = harness.run_check("test", [sys.executable, "-c", parent])
+                self.assertLess(time.monotonic() - started, 4)
+                self.assertEqual(result["returncode"], code)
+                self.assertEqual(result["passed"], code == 0)
+                self.assertIn("parent done", result["stdout"])
+                self.assertNotIn("タイムアウト", result["stderr"])
+                self.assertEqual({thread.ident for thread in threading.enumerate()} - before, set())
+
     def invoke_main(self, checks, args):
         stdout, stderr = io.StringIO(), io.StringIO()
-        with patch.object(harness, "CHECKS", checks), patch.object(sys, "argv", [str(TEMPLATE), *args]):
-            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
-                status = harness.main()
+        with (patch.object(harness, "CHECKS", checks),
+              patch.object(sys, "argv", [str(TEMPLATE), *args]),
+              contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr)):
+            status = harness.main()
         return status, stdout.getvalue(), stderr.getvalue()
 
     def test_unconfigured_cli_is_not_a_success(self):

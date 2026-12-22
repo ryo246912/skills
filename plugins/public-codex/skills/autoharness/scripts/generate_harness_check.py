@@ -7,12 +7,11 @@
 import codecs
 import json
 import os
-import signal
 import shlex
+import signal
 import subprocess
 import sys
 import threading
-import time
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -104,13 +103,15 @@ def run_check(name: str, cmd: list[str], files: list[str] | None = None) -> dict
                    for stream, buffer in [(process.stdout, stdout), (process.stderr, stderr)]]
         for worker in workers:
             worker.start()
-        deadline = time.monotonic() + TIMEOUT_SECONDS
         try:
             process.wait(timeout=TIMEOUT_SECONDS)
             for worker in workers:
-                worker.join(timeout=max(0, deadline - time.monotonic()))
+                worker.join(timeout=0.1)
             if any(worker.is_alive() for worker in workers):
-                raise subprocess.TimeoutExpired(argv, TIMEOUT_SECONDS)
+                # The parent has finished; inherited pipes are cleanup, not a timeout.
+                stop_check(process)
+                for worker in workers:
+                    worker.join(timeout=1)
             outcome.update(passed=process.returncode == 0, returncode=process.returncode)
         except subprocess.TimeoutExpired:
             stop_check(process)

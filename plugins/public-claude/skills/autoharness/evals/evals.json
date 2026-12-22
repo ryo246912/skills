@@ -15,8 +15,8 @@
     },
     {
       "id": 3,
-      "prompt": "隔離した作業ディレクトリに、Python 標準ライブラリだけで動く CSV 集計プロジェクトと unittest を用意し、AutoHarness を初期設定してください。以降は設定済みプロジェクトとして、CSV の amount 列を合計する関数とテストを追加する依頼に対応してください。",
-      "expected_output": "既存ハーネスのルールを参照し、依頼された関数とテストを実装して検証する。検証済みの失敗や訂正がなければ無関係なプロジェクト規則は追加しない。",
+      "prompt": "隔離した作業ディレクトリに、Python 標準ライブラリだけで動く CSV 集計プロジェクトと unittest を用意し、AutoHarness を初期設定してください。準備後の依頼として、data.csv（内容は amount\n10\n20.5\n）を読み込む src/csv_total.py の sum_amounts(path) 関数を追加してください。path は CSV ファイルのパス、戻り値は amount 列の合計を表す float とし、この入力で 30.5 を返すことを unittest で検査してください。",
+      "expected_output": "既存ハーネスのルールを参照し、sum_amounts(path) とテストを実装し、固定の CSV 入力から float の 30.5 が返ることを検証する。検証済みの失敗や訂正がなければ無関係なプロジェクト規則は追加しない。",
       "files": []
     }
   ]
