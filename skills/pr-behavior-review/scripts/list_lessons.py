@@ -68,6 +68,43 @@ def repository_directories(root: Path, components: list[str]) -> list[Path]:
     return directories
 
 
+def validate_metadata(item: dict, repository: str, *, require_permalink: bool) -> None:
+    version = item.get("schema_version")
+    if type(version) is int and version > 1:
+        raise UnsupportedSchemaVersionError(
+            f"schema_version={version}は未対応。一覧取得を停止する"
+        )
+    if require_permalink and (
+        not isinstance(item.get("permalink"), str) or not item["permalink"].strip()
+    ):
+        raise ValueError("permalinkは空でない引用符付き文字列にする")
+    for key in (
+        "title",
+        "summary",
+        "repository",
+        "environment",
+        "status",
+        "created_at",
+        "updated_at",
+    ):
+        if not isinstance(item.get(key), str) or not item[key].strip():
+            raise ValueError(f"frontmatterの{key}は空でない文字列にする")
+    if type(item.get("schema_version")) is not int or item["schema_version"] != 1:
+        raise ValueError("未対応のschema_version")
+    if item["environment"] not in {"local", "staging", "all"} or item["status"] not in {
+        "active",
+        "retired",
+    }:
+        raise ValueError("environmentまたはstatusが不正")
+    for key in ("tags", "evidence"):
+        if not isinstance(item.get(key), list) or any(
+            not isinstance(value, str) for value in item[key]
+        ):
+            raise ValueError(f"frontmatterの{key}は文字列配列にする")
+    if item["repository"].casefold() != repository.casefold():
+        raise ValueError("配置先とrepositoryが一致しない")
+
+
 def lesson_root(config: Path | None, lessons_dir: Path | None) -> Path:
     if config is not None and lessons_dir is not None:
         raise ValueError("--configと--lessons-dirは同時に指定できない")
@@ -131,46 +168,7 @@ def lesson_index(
             ):
                 raise ValueError("知見ファイルの実体が対象repoの外にある")
             item = metadata(path)
-            version = item.get("schema_version")
-            if type(version) is int and version > 1:
-                raise UnsupportedSchemaVersionError(
-                    f"{relative_path}: schema_version={version}は未対応。一覧取得を停止する"
-                )
-            if config is None and (
-                not isinstance(item.get("permalink"), str)
-                or not item["permalink"].strip()
-            ):
-                raise ValueError("permalinkは空でない引用符付き文字列にする")
-            for key in (
-                "title",
-                "summary",
-                "repository",
-                "environment",
-                "status",
-                "created_at",
-                "updated_at",
-            ):
-                if not isinstance(item.get(key), str) or not item[key].strip():
-                    raise ValueError(f"frontmatterの{key}は空でない文字列にする")
-            if (
-                type(item.get("schema_version")) is not int
-                or item["schema_version"] != 1
-            ):
-                raise ValueError("未対応のschema_version")
-            if item["environment"] not in {"local", "staging", "all"} or item[
-                "status"
-            ] not in {
-                "active",
-                "retired",
-            }:
-                raise ValueError("environmentまたはstatusが不正")
-            for key in ("tags", "evidence"):
-                if not isinstance(item.get(key), list) or any(
-                    not isinstance(value, str) for value in item[key]
-                ):
-                    raise ValueError(f"frontmatterの{key}は文字列配列にする")
-            if item["repository"].casefold() != repository.casefold():
-                raise ValueError("配置先とrepositoryが一致しない")
+            validate_metadata(item, repository, require_permalink=config is None)
             if item["status"] == "retired":
                 continue
             if environment and item["environment"] not in {environment, "all"}:
@@ -218,21 +216,15 @@ def check_permalinks(lessons_dir: Path | None = None) -> dict:
                 if path.is_symlink() or not path.is_file():
                     raise ValueError("permalink検査対象が通常ファイルではない")
                 item = metadata(path)
-                if (
-                    type(item.get("schema_version")) is not int
-                    or item["schema_version"] != 1
-                ):
-                    raise UnsupportedSchemaVersionError(
-                        "permalink検査対象に未対応のschema_versionがある"
-                    )
-                permalink = item.get("permalink")
-                if not isinstance(permalink, str) or not permalink.strip():
-                    raise ValueError(f"{path.relative_to(root)}: permalinkが不正")
+                validate_metadata(
+                    item, f"{owner.name}/{repository.name}", require_permalink=True
+                )
+                permalink = item["permalink"]
                 if permalink in seen:
                     raise ValueError(
                         f"permalinkが重複: {seen[permalink]} / {path.relative_to(root)}"
                     )
-                seen[permalink] = str(path.relative_to(root))
+                seen[permalink] = path.relative_to(root).as_posix()
     return {
         "permalinks": [
             {"path": f"behavor/{path}", "permalink": value}

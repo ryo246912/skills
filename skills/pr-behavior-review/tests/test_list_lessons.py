@@ -90,7 +90,12 @@ class LessonIndexTests(unittest.TestCase):
         (path.parent / "retired.md").unlink()
         other = self.root / "other/repo/other.md"
         other.parent.mkdir(parents=True)
-        other.write_bytes(path.read_bytes())
+        other.write_text(
+            path.read_text(encoding="utf-8").replace(
+                'repository: "owner/repo"', 'repository: "other/repo"'
+            ),
+            encoding="utf-8",
+        )
         with self.assertRaisesRegex(ValueError, "重複"):
             lessons.check_permalinks(self.root)
         other.unlink()
@@ -113,6 +118,22 @@ class LessonIndexTests(unittest.TestCase):
         path.write_bytes(b"---\npermalink: nope\n---\n")
         with self.assertRaises(ValueError):
             lessons.check_permalinks(self.root)
+
+    def test_permalink_gate_uses_full_schema_before_save(self):
+        path = self.write()
+        complete = path.read_text(encoding="utf-8")
+        invalid = [
+            '---\nschema_version: 1\npermalink: "unique"\n---\n',
+            complete.replace('tags: ["auth"]', 'tags: "auth"'),
+            complete.replace('environment: "local"', 'environment: "unsupported"'),
+            complete.replace('repository: "owner/repo"', 'repository: "another/repo"'),
+        ]
+        for content in invalid:
+            with self.subTest(content=content):
+                path.write_text(content, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    lessons.check_permalinks(self.root)
+                self.assertEqual(self.index()["lessons"], [])
 
     def test_explicit_root_and_legacy_migration(self):
         self.write()
