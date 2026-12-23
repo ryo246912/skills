@@ -30,7 +30,7 @@ PNG・JPEG・GIF・WebPの画像のみをbase64のdata URIで埋め込み、実�
 - 検証に使った最上位PRへのリンク・stackの根拠
 - 確認対象の変更範囲
 - head SHA・環境のSHA・両者の差・確認方法（環境SHAが不明ならその旨。SHAの差だけではBLOCKEDにしない）
-- local／staging、検証URL、実行日時、使用したChromeの接続方法
+- local／staging／shared dev、検証URL、実行日時、使用したChromeの接続方法
 - アカウント別名・ロール・テナント（秘密値は書かない）
 
 ### 手動準備・データ準備の手順
