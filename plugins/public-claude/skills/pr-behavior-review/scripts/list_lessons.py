@@ -109,7 +109,7 @@ def lesson_index(
                     raise ValueError(f"frontmatterの{key}は空でない文字列にする")
             if type(item.get("schema_version")) is not int or item["schema_version"] != 1:
                 raise ValueError("未対応のschema_version")
-            if item["environment"] not in {"local", "staging", "all"} or item["status"] not in {
+            if item["environment"] not in {"local", "staging", "shared-dev", "all"} or item["status"] not in {
                 "active",
                 "retired",
             }:
@@ -148,7 +148,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--repo", required=True)
-    parser.add_argument("--environment", choices=("local", "staging"))
+    parser.add_argument("--environment", choices=("local", "staging", "shared-dev"))
     parser.add_argument("--query", default="")
     args = parser.parse_args()
     try:

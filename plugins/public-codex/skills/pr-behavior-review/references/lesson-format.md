@@ -45,7 +45,7 @@ evidence: ["https://github.com/example-org/example-app/pull/123"]
 ```
 
 - `repository`: 対象のowner/repo。異なるrepoの情報を混ぜない。
-- `environment`: `local` / `staging` / `all`。共通の知見だけallにする。
+- `environment`: `local` / `staging` / `shared-dev` / `all`。共通の知見だけallにする。
 - `status`: `active` / `retired`。無効になった知見は消さずretiredにし、訂正理由を書く。
 - 日付は作成・更新したユーザーの現地日付。上の値は入力例であり、そのまま今回の日付にしない。
 - 根拠に秘密値付きURLや個人情報を記載しない。本文にもパスワード・トークン・メール・一時IDを残さない。
