@@ -1,7 +1,7 @@
 [tools]
 "aqua:evilmartians/lefthook"   = "2.3.3"
 "aqua:oxc-project/oxc/oxfmt"   = "0.83.0"
-"aqua:secretlint/secretlint"   = "14.1.0"
+"aqua:secretlint/secretlint"   = "15.1.0"
 "aqua:suzuki-shunsuke/ghalint" = "1.6.0"
 "aqua:tamasfe/taplo"           = "0.10.0"
 "aqua:zizmorcore/zizmor"       = "1.33.1"
