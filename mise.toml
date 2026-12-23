@@ -1,14 +1,19 @@
 [tools]
-"github:dyoshikawa/rulesync" = "v50.0.0"
-"aqua:evilmartians/lefthook" = "2.3.3"
+"aqua:evilmartians/lefthook"   = "2.3.3"
+"aqua:oxc-project/oxc/oxfmt"   = "0.83.0"
+"aqua:secretlint/secretlint"   = "14.1.0"
+"aqua:suzuki-shunsuke/ghalint" = "1.6.0"
+"aqua:tamasfe/taplo"           = "0.10.0"
+"aqua:zizmorcore/zizmor"       = "1.33.1"
+"github:dyoshikawa/rulesync"   = "v50.0.0"
 
 [tasks.generate]
 description = "Generate native skill packages without writing to HOME"
-run = "python3 scripts/generate.py"
+run         = "python3 scripts/generate.py"
 
 [tasks.check]
 depends = ["generate"]
-run = 'test -z "$(git status --porcelain -- plugins .claude-plugin)"'
+run     = 'test -z "$(git status --porcelain -- plugins .claude-plugin)"'
 
 [tasks.test]
 description = "Run the Python tests bundled with skills"
@@ -18,3 +23,52 @@ for dir in skills/*/tests; do
   python3 -m unittest discover -s "$dir" -p 'test_*.py'
 done
 '''
+
+[tasks.lint]
+depends = [
+    "lint:toml",
+    "lint:yaml",
+    "lint:json",
+    "lint:md",
+    "lint:ghalint",
+    "lint:zizmor",
+    "lint:secret",
+]
+description = "Run all linters"
+
+[tasks."lint:toml"]
+run = "taplo format --check"
+
+[tasks."lint:yaml"]
+run = "oxfmt --disable-nested-config --check '**/*.{yaml,yml}'"
+
+[tasks."lint:json"]
+run = "oxfmt --disable-nested-config --check '**/*.json'"
+
+[tasks."lint:md"]
+run = "oxfmt --disable-nested-config --check '**/*.md'"
+
+[tasks."lint:ghalint"]
+run = "ghalint run"
+
+[tasks."lint:zizmor"]
+run = "zizmor --config zizmor.yml --pedantic --min-severity=low .github/workflows"
+
+[tasks."lint:secret"]
+run = "secretlint '**/*'"
+
+[tasks.fix]
+depends     = ["fix:toml", "fix:yaml", "fix:json", "fix:md"]
+description = "Run all formatters"
+
+[tasks."fix:toml"]
+run = "taplo format"
+
+[tasks."fix:yaml"]
+run = "oxfmt --disable-nested-config '**/*.{yaml,yml}'"
+
+[tasks."fix:json"]
+run = "oxfmt --disable-nested-config '**/*.json'"
+
+[tasks."fix:md"]
+run = "oxfmt --disable-nested-config '**/*.md'"
