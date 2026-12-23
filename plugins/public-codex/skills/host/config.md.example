@@ -1,0 +1,6 @@
+---
+# 依頼先のホストの T3 の environmentId（`t3_environment_links` の一覧の値）
+environment_id: ""
+# 表示用の名前。照合には使わない
+label: ""
+---

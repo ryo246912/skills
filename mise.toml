@@ -5,7 +5,7 @@
 "aqua:suzuki-shunsuke/ghalint" = "1.6.0"
 "aqua:tamasfe/taplo"           = "0.10.0"
 "aqua:zizmorcore/zizmor"       = "1.33.1"
-"github:dyoshikawa/rulesync"   = "v43.20.0"
+"github:dyoshikawa/rulesync"   = "v50.0.0"
 
 [tasks.generate]
 description = "Generate native skill packages without writing to HOME"
