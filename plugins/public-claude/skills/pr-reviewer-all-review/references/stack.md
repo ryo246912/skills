@@ -66,4 +66,4 @@ stack モードでは、`pr-info.md`・`findings.md`・`draft-review.md`・`stag
    その場合は範囲を振り分け先の PR が足した行に狭めて `map` からやり直すか、その PR の diff の外の指摘として扱う。
    公開指定があるときは、submit の種別と本文を PR ごとに、その PR の指摘と確認内容で決める（`REQUEST_CHANGES` は必須の指摘がある PR だけにする）。
    途中で投稿に失敗したら、投稿済みの PR と残りの PR を示して止める
-5. 投稿の報告には、PR ごとのレビューの URL と、No・区分・PR・ファイル:行の対応表を出す。PR の列は `[#番号](PR の URL)` のリンクにする
+5. 投稿の報告には、PR ごとのレビューの URL と、No・区分・PR・ファイル:行の対応表を出す。PR の列は `[#番号](PR の URL)` のリンクにし、レビューの URL と各行のインラインコメントの URL も [draft-review.md](draft-review.md) と同じく Markdown リンクにする
