@@ -73,7 +73,7 @@ python3 <pr-reviewer-all-review skill のディレクトリ>/scripts/post_draft_
 - 既に PENDING のレビューがあれば、新しく作らずにユーザーへ伝える。ユーザーが同意したら、GraphQL の `addPullRequestReviewThread` で既存の PENDING に足す
 - 投稿後に文面を直すときは、**まず今の本文を取り直す**（ユーザーが手で直していることがある）。そのうえで GraphQL の `updatePullRequestReviewComment` で更新する
 
-投稿したら、draft か公開済みかを明示し、レビューの URL（`html_url`）と、付けた行の対応表（No・区分・ファイル:行）を報告する。diff の外の指摘をどこに付け替えたかも書く。
+投稿したら、draft か公開済みかを明示し、レビューの URL（`html_url`）と、付けた行の対応表（No・区分・ファイル:行）を報告する。対応表の各行は、そのインラインコメントの URL へのリンクにする。diff の外の指摘をどこに付け替えたかも書く。
 
 ## submit 用の本文例
 
