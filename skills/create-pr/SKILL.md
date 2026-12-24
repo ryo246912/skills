@@ -1,6 +1,6 @@
 ---
 name: create-pr
-description: 個人リポジトリ（dotfiles・skills・skills-private など）で、実装済みの変更を base から作ったブランチにまとめ、生成物の更新・lint・pr-author-all-review のローカルレビュー・commit・push・PR 作成までを行う skill。PR 作成後のレビュー指摘と CI への対応は pr-fix -w に任せ、PR を作った時点で終える。
+description: 実装済みの変更を base から作ったブランチにまとめ、生成物の更新・lint・pr-author-all-review のローカルレビュー・commit・push・PR 作成までを行う skill。PR 作成後のレビュー指摘と CI への対応は pr-fix -w に任せ、PR を作った時点で終える。
 targets:
   - claudecode
   - codexcli
@@ -11,7 +11,7 @@ codexcli:
     allow_implicit_invocation: false
 ---
 
-# 個人リポジトリの PR を作る
+# PR を作る
 
 base から作ったブランチに変更をコミットし、生成・lint・ローカルレビューを済ませてから push して PR を作る。PR を作ったら報告して終える。
 
@@ -35,7 +35,7 @@ base から作ったブランチに変更をコミットし、生成・lint・�
 
 1. base を `--base` か `gh repo view --json defaultBranchRef -q .defaultBranchRef.name` で決め、`git fetch origin <base>` で最新化する
 2. リポジトリの root、`git status --short`、現在のブランチ、`git log --oneline origin/<base>..HEAD` を確認する
-3. PR に含める変更を、会話中の指示と補足から決める。「同じ PR にまとめて」「別 PR で」などの指示があれば従う。指示がなく、目的の違う変更が混ざっていれば、分け方を示して確認する
+3. PR に含める変更を、会話中の指示と補足から決める。関連するチケット（Linear・Jira・GitHub Issue など）の ID・URL が会話・補足・ブランチ名から分かれば控える。「同じ PR にまとめて」「別 PR で」などの指示があれば従う。指示がなく、目的の違う変更が混ざっていれば、分け方を示して確認する
 4. 変更が複数のリポジトリにまたがる場合は、リポジトリごとに PR を分ける。マージ順に依存があれば、各 PR の本文に相手の `owner/repo#123` とマージ順を書く
 5. ブランチを決める
    - 現在のブランチが base 以外で、`origin/<base>..HEAD` が今回のコミットだけなら、そのブランチを使う
@@ -66,9 +66,10 @@ base から作ったブランチに変更をコミットし、生成・lint・�
 
 ## 3. ローカルレビュー
 
-pr-author-all-review を PR 作成前に呼ぶ。`-s` / `--select` が指定されていれば渡す。呼ぶときは次の 2 点を伝える。
+pr-author-all-review を PR 作成前に呼ぶ。`-s` / `--select` が指定されていれば渡す。呼ぶときは次を伝える。
 
 - 比較範囲は `origin/<base>...HEAD`（base SHA は `git rev-parse origin/<base>`）と、残っている未コミット差分
+- 控えたチケットの ID・URL（pr-spec-review が要件との照合に使う）
 - push は次節で行うため、レビューでの修正は commit までにとどめる
 
 自律的に決められない指摘（設計の変更、矛盾する指摘など）が残ったら、push の前に、項目・根拠・選択肢・推奨案をまとめて確認する。
@@ -109,7 +110,7 @@ pr-author-all-review を PR 作成前に呼ぶ。`-s` / `--select` が指定さ�
 ### 本文に書くこと・書かないこと
 
 - 配置・移行・切り戻しの手順や注意（例: `mise run skills:sync` の再実行、配置先に残る旧ファイルの手動削除）は、恒常的な `docs/` ではなく PR 本文に書く
-- 関連する PR・Issue を書く
+- 関連するチケット・PR・Issue を書く
 - bot へのメンション（`@pullfrog` など）は本文に書かない。bot がブランチへ push を始めることがあるため
 
 ## 5. 作成後の確認と報告
