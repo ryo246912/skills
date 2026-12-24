@@ -40,7 +40,7 @@ ref の検証はシェルのエスケープを兼ねない。Git で有効な `;
 5. ブランチを決める
    - 現在のブランチが base 以外で、`refs/remotes/origin/$base_ref..HEAD` が今回のコミットだけなら、そのブランチを使う
    - それ以外（base 上、detached HEAD、別 PR のブランチ、無関係なコミットが混ざっている）は新しいブランチを作る。現在の checkout が別 PR のブランチのことがあるため、HEAD からは作らない
-     1. 今回のコミットが HEAD にあれば、switch の前にその SHA を `git log --reverse --topo-order "refs/remotes/origin/$base_ref..HEAD" --` で依存元から依存先の順に控える
+     1. 今回のコミットが HEAD にあれば、switch の前にその SHA を `git log --reverse --topo-order "refs/remotes/origin/$base_ref..HEAD" --` で依存元から依存先の順に控える。選んだ各 SHA は `git rev-list --parents -n 1 "$commit_sha" --` で親数も調べる。複数の親を持つマージコミットが含まれる場合は、switch や cherry-pick を始める前に停止し、対象 SHA・親一覧・含めたい変更を示して移送方法をユーザーに確認する。mainline を推測して `-m` を付けたり、黙って対象外にしたりしない
      2. `git switch -c "$branch_ref" "refs/remotes/origin/$base_ref"` で作る。`type` は `feat`・`fix`・`docs`・`chore`・`refactor` から選ぶ
      3. 今回の変更として選んだコミットを、前項で控えた依存元から依存先の順序を保って `git cherry-pick <SHA...>` で持ち込む
      4. `git switch` か `git cherry-pick` が未コミット変更や衝突で失敗したら、止めてユーザーに確認する
