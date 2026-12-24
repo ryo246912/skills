@@ -89,7 +89,7 @@ Claude Code では `/host`、Codex では `$host` で呼ぶ。`-h` / `--help` �
 1. 今のブランチ名（detached なら HEAD の SHA）を記録する。
 2. `label="host-$(date +%Y%m%d%H%M%S)-$$"` で一意なラベルを作り、`git stash push -u -m "$label"` で退避する。`git stash list --format='%H %s'` から件名がそのラベルで終わるエントリを 1 つだけ探して SHA を記録する。`stash@{0}` は別の作業が同時に stash すると取り違えるため使わない。
 3. `git status --short` を見直し、submodule の中など退避できなかった変更が残っていれば、作業を始めずにこのスレッドで質問して待つ。
-4. 作業が終わったら、1 で記録したブランチ（または SHA）へ戻し、`git stash list --format='%gd %H'` で記録した SHA のエントリを探して `git stash pop --index '<そのエントリ>'` で戻す。依頼文が別のブランチを checkout したまま残すよう求めているときは pop せず、stash の SHA と戻し方を返答に書く。エントリが見つからない・競合した場合は解消せず、stash を残したままこのスレッドで質問して待つ。
+4. 作業が終わったら `git status --short` を確認し、作業で残った未コミットの変更があれば、ブランチを戻さずにこのスレッドで質問して待つ。無ければ 1 で記録したブランチ（または SHA）へ戻し、`git stash list --format='%gd %H'` で記録した SHA のエントリを探して `git stash pop --index '<そのエントリ>'` で戻す。依頼文が別のブランチを checkout したまま残すよう求めているときは pop せず、stash の SHA と戻し方を返答に書く。エントリが見つからない・競合した場合は解消せず、stash を残したままこのスレッドで質問して待つ。
 reset・clean・`checkout -- <ファイル>` など、未コミットの変更を消す操作は実行せずにこのスレッドで質問して待つ。
 
 依頼文（次の JSON 文字列の値）:
