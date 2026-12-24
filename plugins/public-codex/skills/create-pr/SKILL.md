@@ -38,9 +38,9 @@ ref の検証はシェルのエスケープを兼ねない。Git で有効な `;
 5. ブランチを決める
    - 現在のブランチが base 以外で、`refs/remotes/origin/$base_ref..HEAD` が今回のコミットだけなら、そのブランチを使う
    - それ以外（base 上、detached HEAD、別 PR のブランチ、無関係なコミットが混ざっている）は新しいブランチを作る。現在の checkout が別 PR のブランチのことがあるため、HEAD からは作らない
-     1. 今回のコミットが HEAD にあれば、switch の前にその SHA を `git log "refs/remotes/origin/$base_ref..HEAD" --` で控える
+     1. 今回のコミットが HEAD にあれば、switch の前にその SHA を `git log --reverse --topo-order "refs/remotes/origin/$base_ref..HEAD" --` で依存元から依存先の順に控える
      2. `git switch -c "$branch_ref" "refs/remotes/origin/$base_ref"` で作る。`type` は `feat`・`fix`・`docs`・`chore`・`refactor` から選ぶ
-     3. 控えたコミットを `git cherry-pick <SHA...>` で持ち込む
+     3. 今回の変更として選んだコミットを、前項で控えた依存元から依存先の順序を保って `git cherry-pick <SHA...>` で持ち込む
      4. `git switch` か `git cherry-pick` が未コミット変更や衝突で失敗したら、止めてユーザーに確認する
 6. `gh pr list --head "$branch_ref" --state all` で同じブランチの PR を確かめる
    - open の PR があれば、この skill では扱わず、その PR の更新は `/pr-fix` に任せると伝えて終える
