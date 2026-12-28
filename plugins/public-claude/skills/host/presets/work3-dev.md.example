@@ -1,13 +1,26 @@
 ---
-description: work3 のリポジトリでブランチを checkout し、API と web・admin・mobile の開発サーバを起動する
-args: "[branch]"
+description: work3 のリポジトリでブランチを checkout し、API と web・admin・mobile の開発サーバを起動する。引数が cleanup なら後片付けだけを行う
+args: "[branch]（cleanup なら後片付け）"
 worktree: false
 ---
-1. `~/Programming/work3/example-app` で `git status --short` と `git rev-parse HEAD`（checkout 前の HEAD）を記録する。checkout で未コミットの変更が消えたり上書きされたりする場合は、止めて確認する
-2. `branch={branch:sh}` で値を保持する。空なら fetch・ref 解決・checkout をすべて省略し、今のブランチのまま進める。非空なら `git fetch --prune origin` を実行し、失敗したら停止する。先頭の `origin/` があれば 1 回だけ除いた裸のブランチ名に正規化し、`git check-ref-format --branch "$branch"` が失敗したら（`main~1` などブランチ名でない値）停止する。`git rev-parse --verify --end-of-options "refs/remotes/origin/$branch^{{commit}}"` で commit SHA に解決し、失敗したら停止する。解決した SHA を `target` に保持して `git checkout --no-overwrite-ignore --detach "$target" --` を実行する。checkout が非 0 なら失敗を報告し、ビルドや起動に進まず停止する。置換値をシェルコードとして再評価しない
+最初に `mode={branch:sh}` を確かめる。値が `cleanup` なら、下の番号付きの起動手順（checkout・ビルド・起動）は一切行わず、末尾の「後片付け」だけを行う。それ以外は起動手順を行い、「後片付け」は行わない。
+
+状態ファイルは `"$(git -C ~/Programming/work3/example-app rev-parse --path-format=absolute --git-dir)/host-work3-dev.state"` で、次の `key=value` を 1 行ずつ持つ。
+
+- `origin`: work3-dev を実行する前の位置。ブランチ上ならブランチ名（`git symbolic-ref -q --short HEAD`）、detached HEAD なら commit SHA
+- `stash`: 最初の起動で退避した stash の commit SHA（退避しなければ空）
+- `target`: 最後の起動で checkout した commit SHA
+
+## 起動手順
+
+1. `~/Programming/work3/example-app` で `git status --short` と `git rev-parse HEAD`（checkout 前の HEAD）を記録する。続けて、状態ファイルの有無と、現在の HEAD がその `target` と同じかを確かめる
+   - 状態ファイルがあり、HEAD が `target` と違う場合: 後片付けをせずに別の作業をした可能性があるので、stash も状態ファイルの更新もせずに止め、状態ファイルの `origin`・`stash`・`target` を示して確認する
+   - 状態ファイルがあり、HEAD が `target` と同じ場合（後片付け前の再実行）: 状態ファイルの `origin` と `stash` は変えず、stash もしない。変更が「追跡済みの `*/src/clients/generated/*` の未ステージの変更（` M`）」だけなら、そのファイルをパスを指定して `git restore` する。それ以外の変更があれば、何も変えずに止めて一覧を報告する
+   - 状態ファイルが無い場合: 未コミットの変更（untracked を含む）があれば、`git rev-parse -q --verify refs/stash`（無ければ空）を記録してから、`git stash push -u -m "host-work3-dev <日時> <checkout 前の HEAD>"` で退避して作業を続ける。この stash はユーザーが許可した手順なので、質問せずに実行してよい。退避した stash の名前（`stash@{{n}}` とメッセージ）を最後の返答で報告する。stash が非 0、`refs/stash` の SHA が実行前と変わらない（`No local changes to save` など）、または実行後の `git status --short` に変更が残る場合は、状態ファイルを作らずに止めて報告する。変更の有無にかかわらず、続けて状態ファイルを、checkout 前の位置を `origin`、checkout 前の commit SHA を `target`、今回作った stash の SHA（退避しなければ空）を `stash` にして作る
+2. `branch={branch:sh}` で値を保持する。空なら fetch・ref 解決・checkout をすべて省略し、今のブランチのまま進める。非空なら `git fetch --prune origin` を実行し、失敗したら停止する。先頭の `origin/` があれば 1 回だけ除いた裸のブランチ名に正規化し、`git check-ref-format --branch "$branch"` が失敗したら（`main~1` などブランチ名でない値）停止する。`git rev-parse --verify --end-of-options "refs/remotes/origin/$branch^{{commit}}"` で commit SHA に解決し、失敗したら停止する。解決した SHA を `target` に保持して `git checkout --no-overwrite-ignore --detach "$target" --` を実行する。checkout が非 0 なら失敗を報告し、ビルドや起動に進まず停止する。置換値をシェルコードとして再評価しない。checkout に成功したら、状態ファイルの `target` を checkout した SHA に更新する
 3. `services/api` で毎回 `docker compose build` を実行し、非 0 なら失敗を報告して起動に進まず停止する。同じブランチの再実行でもビルドを省略しない。前回失敗したビルドを再試行でき、変更のないレイヤーはビルドキャッシュで再利用される
 4. `services/api` で `docker compose up -d` を実行し、非 0 なら失敗を報告して停止する。成功したら、`http://localhost/openapi.json` が 200 を返すまで最大 3 分待つ。返らなければ、ログを添えて失敗を返す。各画面は起動時に API からクライアントを生成するため、API を先に起動する
-5. 次の 3 つの画面を、tmux の `popup` セッションにある、作業ディレクトリが一致するペインで起動する。一致するペインが無い画面があれば、キーを送らずにこのスレッドで質問して待つ。このセッションの中では起動しない。セッションが終わると `nohup` で切り離しても止まるため
+5. 次の 3 つの画面を、tmux の `popup` セッションにあるペインで起動する。画面ごとに別々のペインを使い、1 つのペインに 2 つの画面を起動しない。作業ディレクトリが一致するペインがあれば優先し、無ければ残りのペインで対象のディレクトリへ `cd` してから起動する。ペインが足りなければ `tmux new-window -t popup -c <対象のディレクトリ>` で追加する。このセッションの中では起動しない。セッションが終わると `nohup` で切り離しても止まるため
 
    | 画面 | ペインの作業ディレクトリ | URL |
    | --- | --- | --- |
@@ -19,4 +32,21 @@ worktree: false
    - 各画面で毎回 install を実行する。画面・試行ごとに新しい UUID を作り、次のコマンド中の `<今回のUUID>` に埋める: `sh -c 'pnpm install; result=$?; printf "\n__HOST_INSTALL_<今回のUUID>=%s\n" "$result"'`。このコマンド全体を送信元シェル用に 1 引数として引用し、`tmux send-keys -l -t <ペイン> <引用したコマンド>` で文字列を送り、別の `tmux send-keys -t <ペイン> Enter` で実行する。`$?` はペイン内の `sh` で評価させ、送信元では展開しない
    - 送信後は `tmux capture-pane -p -J -S - -t <ペイン>` を最大 3 分確認し、今回の UUID に対応する行全体 `__HOST_INSTALL_<今回のUUID>=<数値>` だけを完了マーカーとして読む。送信したコマンドのエコー・過去のマーカー・`send-keys` の戻り値・`pane_current_command` の名前から install の成功を判定しない。今回のマーカーが `0` で、シェルに戻ったことも確認できた場合だけ `pnpm run dev` を送る
    - マーカーが非 0、マーカーが出ないまま 3 分経過、ペイン消失・取得失敗のいずれかなら dev を送らず停止し、画面名・ペイン ID・終了コードまたは時間切れの理由・取得できたペイン出力を添えて失敗を返す。時間切れで install が残っていれば、そのペインに Ctrl+C を送り最大 10 秒で停止・シェル復帰を確認する。止まらなければ追加コマンドを送らず、その状態も報告する。同じブランチでの再実行でも新しい UUID で install を再試行する
-6. 各 URL が 200 を返すまで最大 3 分待つ。返らなければ、ペインの出力を添えて失敗を返す。返ったら、画面ごとに開く URL と起動に使ったペイン、止め方（ペインで Ctrl+C、API は `make down`）を返す
+6. 各 URL が 200 を返すまで最大 3 分待つ。返らなければ、ペインの出力を添えて失敗を返す。返ったら、画面ごとに開く URL と起動に使ったペイン、止め方（ペインで Ctrl+C、API は `make down`）を返す。後片付けは `/host work3-dev cleanup` で頼めることも書く
+
+## 後片付け
+
+この節の restore・checkout・stash pop はユーザーが許可した手順なので、下で「止める」「確認する」と書いた場合を除き、質問せずに実行してよい。対象は `~/Programming/work3/example-app`。
+
+1. `git status --short` と `git rev-parse HEAD` を記録する。変更が「追跡済みの `*/src/clients/generated/*` の未ステージの変更（` M`）」だけでなければ（ステージ済み・untracked・削除を含む）、何も変えずに止めて一覧を報告する
+2. 戻す先（`origin`）と戻す stash を、何も変更する前に決める
+   - 状態ファイルがある場合: 現在の HEAD が `target` か `origin` の commit と違えば、起動後に別の作業をした可能性があるので止めて確認する。同じなら `origin` と `stash` を使う
+   - 状態ファイルが無く、メッセージが `host-work3-dev ` で始まる stash（`git stash list` で `On <ブランチ>: ` の後ろ）が 1 件だけの場合: メッセージ末尾の HEAD を `origin` にし、その stash を戻す
+   - それ以外（stash が無い・2 件以上）: `git reflog` で、移動先が現在の HEAD である最新の `checkout: moving from <元> to <先>` を探し、`<元>` を候補として示して確認してから戻す。候補が無ければ止める
+   - `origin` が commit SHA で、reflog の `<元>` に同じ commit を指すブランチ名がある場合は、候補のブランチ名も示して確認する
+3. 手順 1 の生成クライアントのファイルを、パスを指定して `git restore` する
+4. 現在の位置が `origin` と違えば戻す。ブランチ名なら `git checkout --no-overwrite-ignore <ブランチ>`、SHA なら `git checkout --no-overwrite-ignore --detach <SHA> --`。失敗したら止めて報告する
+5. 戻す stash があれば、`git stash list --format='%H %gd %gs'` で SHA（状態ファイルが無い場合はメッセージ）が一致する `stash@{{n}}` を特定し、特定した `stash@{{n}}` だけを `git stash pop --index 'stash@{{n}}'` で戻す。見つからない、またはコンフリクトしたら止めて報告し、ほかの stash には触らない
+6. 状態ファイルを削除する
+7. 開発サーバ（tmux のペイン）と API のコンテナは止めない
+8. `git status --short` と `git rev-parse HEAD`、戻した stash、残っている `host-work3-dev` の stash を報告する
