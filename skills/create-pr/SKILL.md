@@ -6,7 +6,7 @@ targets:
   - codexcli
 claudecode:
   disable-model-invocation: true
-  argument-hint: "[-s | --select] [--base <ブランチ>] [--draft] [PR にする内容の補足]"
+  argument-hint: "[-s | --select] [--base <ブランチ>] [-d | --draft] [PR にする内容の補足]"
 codexcli:
   policy:
     allow_implicit_invocation: false
@@ -18,14 +18,14 @@ base から作ったブランチに変更をコミットし、生成・lint・�
 
 ## ヘルプ・引数
 
-使い方: `/create-pr [-s | --select] [--base <ブランチ>] [--draft] [PR にする内容の補足]`
+使い方: `/create-pr [-s | --select] [--base <ブランチ>] [-d | --draft] [PR にする内容の補足]`
 
 | 引数                | 意味                                                                      |
 | ------------------- | ------------------------------------------------------------------------- |
 | `-h`, `--help`      | この節を説明して終了する                                                  |
 | `-s`, `--select`    | pr-author-all-review の `--select` として、実行するローカルレビューを選ぶ |
 | `--base <ブランチ>` | PR の base。省略時はリポジトリの既定ブランチ                              |
-| `--draft`           | draft PR として作る                                                       |
+| `-d`, `--draft`     | draft PR として作る                                                       |
 | 補足                | PR に含める範囲・目的。会話中の指示と合わせて範囲を決める                 |
 
 ヘルプは他の引数より優先し、編集・commit・push・PR 作成を行わない。不明なオプションでも処理せずヘルプを表示する。
@@ -61,11 +61,6 @@ ref の検証はシェルのエスケープを兼ねない。Git で有効な `;
 2. ソースと生成物を、作業単位ごとに同じコミットに入れる。コミットメッセージは `git log` の既存の書き方に合わせ、日本語の命令形で、本文に変更の理由を書く
 3. コミット後に lint と check を実行する。整形だけの失敗は `mise run fix` などの修正タスクで直してコミットする
 
-| リポジトリ             | 生成                                                                                                                                                                 | 検証                                                                                                                             |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| skills・skills-private | `mise run generate` で `plugins/` と `.claude-plugin/` を作り直す。`lefthook install` 済みなら、`skills/` を commit するときに pre-commit hook が生成して stage する | `mise run check`（再生成で差分が出ない）と `mise run lint`。check は未コミットの生成物があると失敗するため、コミット後に実行する |
-| その他                 | リポジトリのルールに従う                                                                                                                                             | リポジトリのルールに従う                                                                                                         |
-
 - `marketplace.json` などの生成物がマージで衝突したら、手で直さず、片側を取ったうえで生成し直す
 - 実行できなかった検証は、PR 本文の確認欄に「未確認」と理由を書く
 
@@ -78,7 +73,7 @@ pr-author-all-review の既定フローは commit・push・PR 対応まで進む
 - レビュー段階一覧のローカルで実行できる段階だけを実行し、指摘と修正を返す。統合フローの commit・push、CodeRabbit push hook、PR 対応段階、CI・再レビュー待ちはここでは実行しない
 - レビューで必要になった修正は作業ツリーに残して返す。生成・commit・検証は呼び出し元のこの skill が担当し、push は次節まで行わない
 
-レビュー修正があれば節 2 に戻り、skills・skills-private では再度 `mise run generate` を実行してソースと生成物を同じコミットに含める。そのコミット後に `mise run check` と `mise run lint` を再実行する。他リポジトリでも定められた生成・検証をやり直す。修正後の差分で影響するローカルレビュー段階も再実行し、追加修正がなくなるまで繰り返す。
+レビュー修正があれば節 2 に戻り、生成をやり直してソースと生成物を同じコミットに含め、そのコミット後に lint と check を再実行する。修正後の差分で影響するローカルレビュー段階も再実行し、追加修正がなくなるまで繰り返す。
 
 自律的に決められない指摘（設計の変更、矛盾する指摘など）が残ったら、push の前に、項目・根拠・選択肢・推奨案をまとめて確認する。
 
@@ -89,7 +84,7 @@ pr-author-all-review の既定フローは commit・push・PR 対応まで進む
    - base が進んでいれば、リモート head が存在しないと確認できたブランチだけ `git rebase "refs/remotes/origin/$base_ref"` を使う。存在して取り込み済みのブランチは `git merge "refs/remotes/origin/$base_ref"` で取り込む。いずれも節 2・3 をやり直す。認証失敗や fetch 失敗を未 push 扱いして rebase しない
 2. `git push -u origin "HEAD:refs/heads/$branch_ref"` で通常の push を行う。並行更新で non-fast-forward 等になったら force push はせず、上記の fetch・履歴確認からやり直す。新しいリモート head が未取り込みなら停止し、取り込んだ場合は検証とローカルレビューもやり直す。push 前の CodeRabbit hook が止めた場合は、pr-author-all-review の段階一覧にある CodeRabbit の扱いに従う。hook 対応の修正後も節 2・3 をやり直してから push する
 3. T3 Code では `pull_request_create` で PR を作る。使えない場合は対象リポジトリの作業ツリーで `gh pr create --base "$base_ref" --head "$branch_ref" --title "$pr_title" --body-file "$body_file"` を実行する。`--repo` は hook に拒否されるため付けない。`gh` で作った PR は、作成直後に `link_pull_request` で T3 Code のスレッドに結び付ける
-4. `--draft` の指定があれば draft にする（`gh pr create` では `--draft` を付け、`pull_request_create` では draft を指定する）
+4. `-d` / `--draft` の指定があれば draft にする（`gh pr create` では `--draft` を付け、`pull_request_create` では draft を指定する）
 
 ### タイトル
 
