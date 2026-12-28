@@ -13,9 +13,10 @@ worktree: false
 
 ## 起動手順
 
-1. `~/Programming/work3/example-app` で `git status --short` と `git rev-parse HEAD`（checkout 前の HEAD）を記録する。続けて、状態ファイルがあり、現在の HEAD がその `target` と同じか（後片付け前の再実行か）を確かめる
-   - 再実行の場合: 状態ファイルの `origin` と `stash` は変えず、stash もしない。変更が「追跡済みの `*/src/clients/generated/*` の未ステージの変更（` M`）」だけなら、そのファイルをパスを指定して `git restore` する。それ以外の変更があれば、何も変えずに止めて一覧を報告する
-   - それ以外の場合: 未コミットの変更（untracked を含む）があれば、`git stash push -u -m "host-work3-dev <日時> <checkout 前の HEAD>"` で退避して作業を続ける。この stash はユーザーが許可した手順なので、質問せずに実行してよい。退避した stash の名前（`stash@{{n}}` とメッセージ）を最後の返答で報告する。stash が失敗したら止めて報告する。続けて状態ファイルを、checkout 前の位置を `origin`、checkout 前の commit SHA を `target`、今回の `git stash push` が成功した場合だけ直後に `git rev-parse refs/stash` で取得した SHA を `stash`（退避しなければ空。既存の `refs/stash` は記録しない）にして書き直す
+1. `~/Programming/work3/example-app` で `git status --short` と `git rev-parse HEAD`（checkout 前の HEAD）を記録する。続けて、状態ファイルの有無と、現在の HEAD がその `target` と同じかを確かめる
+   - 状態ファイルがあり、HEAD が `target` と違う場合: 後片付けをせずに別の作業をした可能性があるので、stash も状態ファイルの更新もせずに止め、状態ファイルの `origin`・`stash`・`target` を示して確認する
+   - 状態ファイルがあり、HEAD が `target` と同じ場合（後片付け前の再実行）: 状態ファイルの `origin` と `stash` は変えず、stash もしない。変更が「追跡済みの `*/src/clients/generated/*` の未ステージの変更（` M`）」だけなら、そのファイルをパスを指定して `git restore` する。それ以外の変更があれば、何も変えずに止めて一覧を報告する
+   - 状態ファイルが無い場合: 未コミットの変更（untracked を含む）があれば、`git rev-parse -q --verify refs/stash`（無ければ空）を記録してから、`git stash push -u -m "host-work3-dev <日時> <checkout 前の HEAD>"` で退避して作業を続ける。この stash はユーザーが許可した手順なので、質問せずに実行してよい。退避した stash の名前（`stash@{{n}}` とメッセージ）を最後の返答で報告する。stash が非 0、`refs/stash` の SHA が実行前と変わらない（`No local changes to save` など）、または実行後の `git status --short` に変更が残る場合は、状態ファイルを作らずに止めて報告する。変更の有無にかかわらず、続けて状態ファイルを、checkout 前の位置を `origin`、checkout 前の commit SHA を `target`、今回作った stash の SHA（退避しなければ空）を `stash` にして作る
 2. `branch={branch:sh}` で値を保持する。空なら fetch・ref 解決・checkout をすべて省略し、今のブランチのまま進める。非空なら `git fetch --prune origin` を実行し、失敗したら停止する。先頭の `origin/` があれば 1 回だけ除いた裸のブランチ名に正規化し、`git check-ref-format --branch "$branch"` が失敗したら（`main~1` などブランチ名でない値）停止する。`git rev-parse --verify --end-of-options "refs/remotes/origin/$branch^{{commit}}"` で commit SHA に解決し、失敗したら停止する。解決した SHA を `target` に保持して `git checkout --no-overwrite-ignore --detach "$target" --` を実行する。checkout が非 0 なら失敗を報告し、ビルドや起動に進まず停止する。置換値をシェルコードとして再評価しない。checkout に成功したら、状態ファイルの `target` を checkout した SHA に更新する
 3. `services/api` で毎回 `docker compose build` を実行し、非 0 なら失敗を報告して起動に進まず停止する。同じブランチの再実行でもビルドを省略しない。前回失敗したビルドを再試行でき、変更のないレイヤーはビルドキャッシュで再利用される
 4. `services/api` で `docker compose up -d` を実行し、非 0 なら失敗を報告して停止する。成功したら、`http://localhost/openapi.json` が 200 を返すまで最大 3 分待つ。返らなければ、ログを添えて失敗を返す。各画面は起動時に API からクライアントを生成するため、API を先に起動する
