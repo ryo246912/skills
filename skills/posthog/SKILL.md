@@ -42,8 +42,8 @@ codexcli:
 ## 前提
 
 - PostHog の公式 CLI `hog` を使う。廃止予定の `posthog-cli` は使わない。`hog` が無ければ導入方法（`npm:hog` を mise で入れるなど）を示して終了する
-- 最初に `hog auth status` で、ログイン済みで `feature_flag:write` の scope があるか確かめる。無ければ `hog auth login` または `hog auth add` をユーザーに案内して終了する
-- API は `hog api call <tool> '<JSON>'` で呼ぶ。入力の形は `hog api info <tool>` と `hog api schema <tool> <field>` で確認し、推測で書かない
+- 最初に `hog auth status` でログイン済みか、`hog api access` で `feature_flag:write` の scope があるかを確かめる。無ければ `hog auth login` または `hog auth add` をユーザーに案内して終了する
+- API は `hog api call <tool> '<JSON>'` で呼ぶ。入力の形は `hog api info <tool>` と `hog api schema <tool> <field>` で確認し、推測で書かない。書き込む tool は、呼ぶ前に `hog api info <tool> -o text` の注意（必須の入力、使ってはいけない条件）を読んで従う
 
 ## 設定
 
@@ -54,7 +54,7 @@ codexcli:
 
 ## 共通の流れ
 
-1. `feature-flag-get-definition-by-key` で `{"key": "<フラグ名>"}` を読み、`id`・`version`・`filters`・`active` を得る
+1. `feature-flag-get-definition-by-key` で `{"key": "<フラグ名>"}` を読み、`id`・`version`・`filters`・`active`・`experiment_set_metadata` を得る。書き込む tool には、この `version` を常に送る
 2. 書き込む JSON を組み立て、`--dry-run` で schema に合うか確かめる
 3. 呼び出す tool・JSON・変更前後の差分をユーザーに示し、承認を得てから実行する
 4. 実行後にもう一度フラグを読み、意図どおりか確かめて結果を報告する
@@ -80,7 +80,7 @@ codexcli:
 ## d — 削除
 
 1. フラグが見つからなければ終了する
-2. `feature-flag-get-definition` の `experiment_set_metadata` から、このフラグを使う experiment をすべて示す。実行中の experiment があると削除できない
+2. 手順 1 で読んだ `experiment_set_metadata` から、このフラグを使う experiment をすべて示す。実行中の experiment があると削除できない
 3. `filters.version` が 2 のフラグは削除後に復元できないことを伝える
-4. 承認を得てから、`delete-feature-flag` を `{"id": <id>, "version": <version>}` と `--confirm` 付きで呼ぶ。`version` は `filters.version` が 2 のときだけ送る
+4. 承認を得てから、`delete-feature-flag` を `{"id": <id>, "version": <version>}` と `--confirm` 付きで呼ぶ
 5. 復元は `feature-flag-restore` でできることを報告に添える
