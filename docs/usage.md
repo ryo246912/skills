@@ -60,6 +60,7 @@ marketplace 登録だけではこれらは追加されません。各 SKILL.md �
 | `skills/pr-behavior-review/config.example.md`  | 利用するスキルの配置先の `config.md`                  |
 | `skills/pr-author-all-review/work3.md.example` | 利用するスキルの配置先の `work3.md`                   |
 | `skills/host/config.md.example`                | 利用するスキルの配置先の `config.md`                  |
+| `skills/posthog/config.md.example`             | 利用するスキルの配置先の `config.md`                  |
 | `skills/host/presets/work3-dev.md.example`     | 利用する host スキルの配置先の `presets/work3-dev.md` |
 
 リポジトリの `.gitignore` は `config.md`、作者・レビュアー向け統合レビューの環境別 Markdown（`SKILL.md` と example を除く）、`pr-behavior-review/lessons/`、host のプリセット（`host/presets/*.md`。公開する `dotfiles-apply.md` を除く）、ルートの `.pr-reviewer-artifacts/` を除外します。スキルの除外規則は `skills/` と `plugins/` の双方に適用します。`*.example.md`・`*.md.example` は公開可能な雛形だけを置き、実際の値を記入しません。
