@@ -43,7 +43,7 @@ argument-hint: <c|create|u|update|d|delete> <フラグ名> [変更内容]
 
 この SKILL.md と同じディレクトリの `config.md` を読む。無ければ設定なしで進める。個人設定なので配置先にだけ置き、`config.md.example` から作る。
 
-- frontmatter の `project_id` があれば、すべての `hog api call` に `--project-id <project_id>` を付ける。`host` があれば `hog` に `--host <host>` を付ける
+- frontmatter の `project_id` があれば、すべての `hog api call` に `--project-id <project_id>` を付ける。`host` があれば `hog --host <host> api call ...` のように `hog` の直後に付ける
 - 本文の「作成時の条件」は `c`、「更新時の条件」は `u` のときに守る。ユーザーの指示と条件が食い違う場合は、書き込む前にどちらを優先するか確認する
 
 ## 共通の流れ
@@ -66,7 +66,7 @@ argument-hint: <c|create|u|update|d|delete> <フラグ名> [変更内容]
    - 有効化・無効化: `feature-flag-enable` / `feature-flag-disable`
    - 1 つのリリース条件の割合: `feature-flag-set-release-condition-rollout`
    - 全員に配信: `feature-flag-roll-out-to-everyone`
-3. 専用の tool で表せない変更は `update-feature-flag` を使う。`filters` は丸ごと置き換わるため、読んだ `filters` に変更を合成し、残す条件の `condition_id` をそのまま送る。`filters.version` が 2 のフラグは読んだ `version` を必ず送り、`filters` は送らない
+3. 専用の tool で表せない変更は `update-feature-flag` を使う。`filters` は丸ごと置き換わるため、読んだ `filters` に変更を合成し、残す条件の `condition_id` をそのまま送る。`filters.version` が 2 のフラグは読んだ `version` を必ず送り、`filters` は送らない。このフラグのリリース条件を専用の tool で表せない形に変えるなら、`hog api search feature flag rules` で対応する tool を探し、無ければ書き込まずにユーザーへ伝える
 4. 既存の条件にプロパティの絞り込みを足すと、今見えている人から外れる人が出る。対象を広げたいのか絞りたいのかが曖昧なら、書き込む前に確認する
 5. 設定の「更新時の条件」を守る
 6. 409 が返ったら、フラグを読み直して最新の内容で手順 2 からやり直す
