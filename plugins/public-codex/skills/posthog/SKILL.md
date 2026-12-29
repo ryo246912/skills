@@ -35,19 +35,19 @@ description: >-
 ## 前提
 
 - PostHog の公式 CLI `hog` を使う。廃止予定の `posthog-cli` は使わない。`hog` が無ければ導入方法（`npm:hog` を mise で入れるなど）を示して終了する
-- 最初に `hog auth status` でログイン済みか、`hog api access` で `feature_flag:write` の scope があるかを確かめる。無ければ `hog auth login` または `hog auth add` をユーザーに案内して終了する
-- API は `hog api call <tool> '<JSON>'` で呼ぶ。入力の形は `hog api info <tool>` と `hog api schema <tool> <field>` で確認し、推測で書かない。書き込む tool は、呼ぶ前に `hog api info <tool> -o text` の注意（必須の入力、使ってはいけない条件）を読んで従う
+- 最初に `hog auth status` でログイン済みか、`hog api access` で `feature_flag:write` の scope があるかを確かめる。下の「設定」の `host` があれば、この確認にも付ける。無ければ `hog auth login` または `hog auth add` をユーザーに案内して終了する
+- API は `hog api call <tool> - < <JSONファイル>` のように、入力を stdin から渡して呼ぶ。JSON はユーザー入力をコマンド文字列に埋め込まず、ファイルに書き出してから渡す。フラグ名や説明に `'` などが含まれてもシェルの構文として解釈されないようにするため。入力の形は `hog api info <tool>` と `hog api schema <tool> <field>` で確認し、推測で書かない。書き込む tool は、呼ぶ前に `hog api info <tool> -o text` の注意（必須の入力、使ってはいけない条件）を読んで従う
 
 ## 設定
 
 この SKILL.md と同じディレクトリの `config.md` を読む。無ければ設定なしで進める。個人設定なので配置先にだけ置き、`config.md.example` から作る。
 
-- frontmatter の `project_id` があれば、すべての `hog api call` に `--project-id <project_id>` を付ける。`host` があれば `hog --host <host> api call ...` のように `hog` の直後に付ける
+- frontmatter の `project_id` が空でなければ、すべての `hog api call` に `--project-id <project_id>` を付ける。`host` が空でなければ、認証の確認を含むすべての `hog` コマンドで `hog --host <host> api call ...` のように `hog` の直後に付ける。空の値は付けず、ログイン先の既定を使う
 - 本文の「作成時の条件」は `c`、「更新時の条件」は `u` のときに守る。ユーザーの指示と条件が食い違う場合は、書き込む前にどちらを優先するか確認する
 
 ## 共通の流れ
 
-1. `feature-flag-get-definition-by-key` で `{"key": "<フラグ名>"}` を読み、`id`・`version`・`filters`・`active`・`experiment_set_metadata` を得る。書き込む tool には、この `version` を常に送る
+1. `feature-flag-get-definition-by-key` で `{"key": "<フラグ名>"}` を読み、`id`・`version`・`filters`・`active`・`experiment_set_metadata` を得る。既存のフラグを更新・削除する tool には、この `version` を常に送る。作成ではフラグが無いため送らない
 2. 書き込む JSON を組み立て、`--dry-run` で schema に合うか確かめる
 3. 呼び出す tool・JSON・変更前後の差分をユーザーに示し、承認を得てから実行する
 4. 実行後にもう一度フラグを読み、意図どおりか確かめて結果を報告する
@@ -76,4 +76,4 @@ description: >-
 2. 手順 1 で読んだ `experiment_set_metadata` から、このフラグを使う experiment をすべて示す。実行中の experiment があると削除できない
 3. `filters.version` が 2 のフラグは削除後に復元できないことを伝える
 4. 承認を得てから、`delete-feature-flag` を `{"id": <id>, "version": <version>}` と `--confirm` 付きで呼ぶ
-5. 復元は `feature-flag-restore` でできることを報告に添える
+5. `filters.version` が 2 でなければ、`feature-flag-restore` で復元できることを報告に添える。2 なら復元できないことを報告に書く
