@@ -5,8 +5,8 @@ description: ユーザーがMuseへの調査依頼を求めたら、Cohallで質
 
 # Museへの依頼
 
-mise のグローバルタスクを使う。`mise --cd "$HOME" run muse:cli -- doctor` と
-`mise --cd "$HOME" run muse:cli -- bots` で接続と完全なbot宛先を確認する。
+mise のグローバルタスクを使う。`mise --cd "$HOME" run muse:cli doctor` と
+`mise --cd "$HOME" run muse:cli bots` で接続と完全なbot宛先を確認する。
 宛先を推測したり、代わりに通常のcoding workerへ送らない。
 未設定なら `${DOTFILES_DIR:-$HOME/dotfiles}/docs/muse.md` の接続手順を読む。
 
@@ -14,14 +14,16 @@ mise のグローバルタスクを使う。`mise --cd "$HOME" run muse:cli -- d
 宛先・質問・回答・IDは可能ならargv配列で渡す。シェル文字列しか渡せない場合は、
 各引数をPOSIXシェル用にエスケープする（例: Pythonのshlex.quote）。
 ユーザー入力をそのまま二重引用符の内側へ埋め込まない。変数への代入時も同じ扱いにする。
+質問・回答は `--question=値` / `--message=値` の1引数として渡し、先頭の `-` をオプションと解釈させない。
+CLIは本文をCohallの標準入力へ渡すので、`--help` や `-` も本文のまま送信できる。
 
 1. ユーザーが依頼した範囲の質問だけを組み立てる。会話履歴、リポジトリ、認証情報、
    ローカルファイルを自動添付しない。Instagramの非公開情報は依頼範囲だけ扱う。
-2. `mise --cd "$HOME" run muse:cli -- ask "$destination" "$question"` で一度送信する。
+2. `mise --cd "$HOME" run muse:cli ask "$destination" --question="$question"` で一度送信する。
    task ID と表示された request ID・deadline、元の宛先・質問をこのスレッド内に保持する。送信成功は回答完了ではない。
-3. `mise --cd "$HOME" run muse:cli -- status "$task_id"` で同じ依頼を追跡する。
+3. `mise --cd "$HOME" run muse:cli status "$task_id"` で同じ依頼を追跡する。
    適切な間隔で確認し、15分の期限までに完了しなければ状況を報告する。
-   応答不明時に muse:cli -- ask を繰り返さない。既存taskを確認し、重複依頼を防ぐ。
+   応答不明時に muse:cli ask を繰り返さない。既存taskを確認し、重複依頼を防ぐ。
 4. JSON の `status` が `completed` のときだけ `result` を回答として扱う。
    CLI終了コード0でも失敗の場合がある。failed/cancelled等は成功と報告しない。
    needs_input は下記の回答再開手順を使う。
@@ -42,8 +44,8 @@ CLIの15分期限には入力待ちも含まれる。期限切れ・failed/cance
 まだ入力待ちなら、ユーザーの回答を改変せずに渡す:
 
 ```bash
-mise --cd "$HOME" run muse:cli -- answer "$task_id" --request-id "$question_id" --message "$answer"
-mise --cd "$HOME" run muse:cli -- status "$task_id"
+mise --cd "$HOME" run muse:cli answer "$task_id" --request-id="$question_id" --message="$answer"
+mise --cd "$HOME" run muse:cli status "$task_id"
 ```
 
 確認とanswerの間に期限切れになる場合もあるため、answerが成功したと仮定せず結果を確認する。
@@ -51,10 +53,10 @@ mise --cd "$HOME" run muse:cli -- status "$task_id"
 ## 送信結果が不明な場合
 
 task IDが分かるなら同じtaskのstatusを確認する。task IDを受け取れなかった場合は、
-`muse:cli --help` にretryがあることを確認し、**同じclient資格情報・宛先・質問・送信request ID・deadline**で復旧する:
+`mise --cd "$HOME" run muse:cli --help` にretryがあることを確認し、**同じclient資格情報・宛先・質問・送信request ID・deadline**で復旧する:
 
 ```bash
-mise --cd "$HOME" run muse:cli -- retry "$destination" "$question" "$request_id" "$deadline"
+mise --cd "$HOME" run muse:cli retry "$destination" --question="$question" --request-id="$request_id" --deadline="$deadline"
 ```
 
 これはCohallの重複排除を利用する再送であり、新しいaskを作らない。返されたtask IDでstatusを確認する。
