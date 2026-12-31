@@ -51,12 +51,12 @@ MuseにT3のMCPやローカルWorkerを公開する必要はない。
 
 接続設定を依頼された場合は、dotfilesの `docs/muse.md` を確認し、次の役割を区別する。
 
-| 操作                                                           | 実行場所と用途                                                                   |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| 操作                                                                                 | 実行場所と用途                                                                                                  |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
 | `mise --cd "$HOME" run muse:cli relay status`                                        | Relay管理用Macで稼働確認。`mise --cd "$HOME" run muse:cli relay url` は既存Tailscale ServeのHTTPS URLを表示する |
-| `mise --cd "$HOME" run muse:cli relay start`                                         | Relay管理用Macで前景起動。既存Relayが動いていれば追加起動しない                  |
-| `mise --cd "$HOME" run muse:cli pair --allow-device=<Worker-ID> --label=t3-muse-sbx` | Relay管理用Macで、指定Muse Workerだけに依頼できるclient-onlyコードを発行する     |
-| `mise --cd "$HOME" run muse:cli --sbx <対象> link --relay=<HTTPS-URL>`               | ホストから対象sbxへ接続して、コードを非表示の対話入力で登録する                  |
+| `mise --cd "$HOME" run muse:cli relay start`                                         | Relay管理用Macで前景起動。既存Relayが動いていれば追加起動しない                                                 |
+| `mise --cd "$HOME" run muse:cli pair --allow-device=<Worker-ID> --label=t3-muse-sbx` | Relay管理用Macで、指定Muse Workerだけに依頼できるclient-onlyコードを発行する                                    |
+| `mise --cd "$HOME" run muse:cli --sbx <対象> link --relay=<HTTPS-URL>`               | ホストから対象sbxへ接続して、コードを非表示の対話入力で登録する                                                 |
 
 `pair` と `relay` はホスト専用で、sbxの選択は不要。`link` は環境ごとに初回登録し、既存設定は上書きしない。
 コード発行と登録はユーザーの対話ターミナルで行い、コードをチャットやエージェントのログへ出さない。
