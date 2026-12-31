@@ -38,7 +38,7 @@ MuseにT3のMCPやローカルWorkerを公開する必要はない。
 
 - sbx内のエージェントは上記コマンドをそのまま実行する。sbx側でfzfは使わない。
 - Macホストのエージェントが非対話実行すると、対象指定なしではホストのclientを使う。
-  ホストから特定sbxを使う場合は `muse:cli --sbx <対象> doctor` のように、
+  ホストから特定sbxを使う場合は `mise --cd "$HOME" run muse:cli --sbx <対象> doctor` のように、
   **サブコマンドの前**に `--sbx` を指定する。`--sbx host` はホストを明示する。
   リポジトリ別sbxには対象リポジトリをcwdにして `mise run muse:cli --repo --sbx <対象> ...` を使う。
   この場合は例の `--cd "$HOME"` を付けない。
@@ -52,10 +52,10 @@ MuseにT3のMCPやローカルWorkerを公開する必要はない。
 
 | 操作                                                           | 実行場所と用途                                                                   |
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `muse:cli relay status`                                        | Relay管理用Macで稼働確認。`relay url` は既存Tailscale ServeのHTTPS URLを表示する |
-| `muse:cli relay start`                                         | Relay管理用Macで前景起動。既存Relayが動いていれば追加起動しない                  |
-| `muse:cli pair --allow-device=<Worker-ID> --label=t3-muse-sbx` | Relay管理用Macで、指定Muse Workerだけに依頼できるclient-onlyコードを発行する     |
-| `muse:cli --sbx <対象> link --relay=<HTTPS-URL>`               | ホストから対象sbxへ接続して、コードを非表示の対話入力で登録する                  |
+| `mise --cd "$HOME" run muse:cli relay status`                                        | Relay管理用Macで稼働確認。`mise --cd "$HOME" run muse:cli relay url` は既存Tailscale ServeのHTTPS URLを表示する |
+| `mise --cd "$HOME" run muse:cli relay start`                                         | Relay管理用Macで前景起動。既存Relayが動いていれば追加起動しない                  |
+| `mise --cd "$HOME" run muse:cli pair --allow-device=<Worker-ID> --label=t3-muse-sbx` | Relay管理用Macで、指定Muse Workerだけに依頼できるclient-onlyコードを発行する     |
+| `mise --cd "$HOME" run muse:cli --sbx <対象> link --relay=<HTTPS-URL>`               | ホストから対象sbxへ接続して、コードを非表示の対話入力で登録する                  |
 
 `pair` と `relay` はホスト専用で、sbxの選択は不要。`link` は環境ごとに初回登録し、既存設定は上書きしない。
 コード発行と登録はユーザーの対話ターミナルで行い、コードをチャットやエージェントのログへ出さない。
@@ -97,4 +97,6 @@ mise --cd "$HOME" run muse:cli retry "$destination" --question="$question" --req
 
 これはCohallの重複排除を利用する再送であり、新しいaskを作らない。返されたtask IDでstatusを確認する。
 元の値が欠ける、資格情報が変わった、retry非対応、または復旧に失敗した場合は繰り返さず、
-Muse側の受信処理で実行状況を確認する。特定できなければ送信結果不明と報告して止める。
+「task IDを取得できず、配信・実行結果を確認できない」と報告して止める。
+このスキルにはtask IDなしで受信記録を検索する手段はない。Muse画面や未確認のログ検索で
+送信済み・未送信を推測せず、新しいaskを自動送信しない。
