@@ -4,7 +4,7 @@
 "aqua:secretlint/secretlint"   = "15.5.0"
 "aqua:suzuki-shunsuke/ghalint" = "1.6.0"
 "aqua:tamasfe/taplo"           = "0.10.0"
-"aqua:zizmorcore/zizmor"       = "1.33.1"
+"aqua:zizmorcore/zizmor"       = "1.34.0"
 "github:dyoshikawa/rulesync"   = "v57.0.0"
 
 [tasks.generate]
