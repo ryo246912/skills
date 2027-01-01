@@ -4,12 +4,11 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/actions-lock.yml': []
-    '.github/workflows/check.yaml':
+    '.github/workflows/lint.yaml':
         - 'actions/checkout@v7.0.1'
         - 'jdx/mise-action@v5.7.0'
     '.github/workflows/pullfrog.yml': []
     '.github/workflows/release.yaml': []
-    '.github/workflows/shared-lint.yml': []
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
