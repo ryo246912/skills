@@ -15,10 +15,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: >-
-    pullfrog-${{ startsWith(inputs.prompt, '{')
-    && fromJSON(inputs.prompt).event.issue_number
-    || github.run_id }}
+  # prompt は自由入力のため JSON として評価しない。別の実行をキャンセルしない。
+  group: pullfrog-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
