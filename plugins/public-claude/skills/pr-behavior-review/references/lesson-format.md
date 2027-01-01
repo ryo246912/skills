@@ -15,11 +15,11 @@ owner・repo・ファイル名に `/`・`..` 等を含めて階層外へ出さ�
 
 ```markdown
 ---
-schema_version: 1
+schema_version: 2
 title: "Previewはoriginごとにログインが必要"
 summary: "別previewへ移動した際は既存セッションが共有されると決めつけず、ログイン状態を確認する"
 repository: "example-org/example-app"
-environment: "staging"
+environment: ["staging"]
 status: "active"
 created_at: "2026-11-15"
 updated_at: "2026-11-15"
@@ -45,7 +45,8 @@ evidence: ["https://github.com/example-org/example-app/pull/123"]
 ```
 
 - `repository`: 対象のowner/repo。異なるrepoの情報を混ぜない。
-- `environment`: `local` / `staging` / `shared-dev` / `all`。共通の知見だけallにする。
+- `schema_version`: 新規保存は `2`。既存の `1`（environmentが単一文字列）も読み込める。既存知見を複数環境へ拡張するときは `2` と配列へ更新する。旧ツールは `2` で停止するため、対応版へ更新してから利用する。
+- `environment`: `local` / `staging` / `shared-dev` の空でない1行配列。例: `["staging", "shared-dev"]`。全環境に共通する知見だけ `["all"]` とし、allと他の値の混在や重複は認めない。
 - `status`: `active` / `retired`。無効になった知見は消さずretiredにし、訂正理由を書く。
 - 日付は作成・更新したユーザーの現地日付。上の値は入力例であり、そのまま今回の日付にしない。
 - 根拠に秘密値付きURLや個人情報を記載しない。本文にもパスワード・トークン・メール・一時IDを残さない。
@@ -58,6 +59,8 @@ python3 <skill>/scripts/list_lessons.py --config <今回のconfig.md> --repo <ow
 
 出力はパス・タイトル・要約・環境・タグ・更新日だけ。本文・認証設定は出力しない。
 `path`は今回選択したconfig.mdの実体ディレクトリを基準にした相対POSIXパス。例: `lessons/example-org/example-app/preview-login.md`。本文を開く前に、下記の「最終パスの実体検査」を絶対パス・相対パスの両方へ適用する。作業ディレクトリやbrief.jsonの場所を基準にしない。
+`--environment staging --environment shared-dev` のように繰り返すと、いずれかに適用される知見を返す。省略時は全環境を返す。
+保存前の重複確認では `--environment` と `--query` を付けず、対象repoの全環境の一覧を取得する。同じ知見なら既存ファイルを更新し、適用を確認できた環境だけを配列へ追加する。warningsにより読めない候補がある場合は、解消するまで重複判定・新規保存を行わない。
 `--query <検索語>`でタイトル・要約・タグを絞れる。該当候補だけファイルを開いて本文を読む。
 壊れたfrontmatterはwarningsに出るため、そのファイルだけ形式を直す。読み取れない知見を「存在しない」とみなさない。新しいschema_versionは警告に落とさず一覧取得を停止する。未対応の知見を飛ばした一覧で重複判断や保存をせず、対応するツール版で再確認する。
 
