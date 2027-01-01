@@ -25,7 +25,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@v5.7.0
+      - uses: jdx/mise-action@v5.8.0
 
       - name: Verify generated packages match sources
         run: mise run check
