@@ -58,7 +58,9 @@ def repository_directories(root: Path, components: list[str]) -> list[Path]:
                     continue
                 if candidate.is_symlink():
                     raise ValueError("owner/repoの知見ディレクトリにsymlinkは使えない")
-                if not candidate.is_dir() or not candidate.resolve().is_relative_to(root):
+                if not candidate.is_dir() or not candidate.resolve().is_relative_to(
+                    root
+                ):
                     raise ValueError("owner/repoの知見ディレクトリが不正")
                 matches.append(candidate)
         directories = sorted(matches)
@@ -66,11 +68,16 @@ def repository_directories(root: Path, components: list[str]) -> list[Path]:
 
 
 def lesson_index(
-    config: Path, repository: str, environment: str | None = None, query: str = ""
+    config: Path,
+    repository: str,
+    environment: str | list[str] | None = None,
+    query: str = "",
 ) -> dict:
+    selected = {environment} if isinstance(environment, str) else set(environment or [])
     components = repository.split("/")
     if len(components) != 2 or any(
-        part in {".", ".."} or not re.fullmatch(r"[A-Za-z0-9_.-]+", part) for part in components
+        part in {".", ".."} or not re.fullmatch(r"[A-Za-z0-9_.-]+", part)
+        for part in components
     ):
         raise ValueError("repoはowner/repoで指定する")
     parent = config.resolve().parent
@@ -92,7 +99,7 @@ def lesson_index(
                 raise ValueError("知見ファイルの実体が対象repoの外にある")
             item = metadata(path)
             version = item.get("schema_version")
-            if type(version) is int and version > 1:
+            if type(version) is int and version > 2:
                 raise UnsupportedSchemaVersionError(
                     f"{relative_path}: schema_version={version}は未対応。一覧取得を停止する"
                 )
@@ -100,20 +107,37 @@ def lesson_index(
                 "title",
                 "summary",
                 "repository",
-                "environment",
                 "status",
                 "created_at",
                 "updated_at",
             ):
                 if not isinstance(item.get(key), str) or not item[key].strip():
                     raise ValueError(f"frontmatterの{key}は空でない文字列にする")
-            if type(item.get("schema_version")) is not int or item["schema_version"] != 1:
+            if type(item.get("schema_version")) is not int or item[
+                "schema_version"
+            ] not in {1, 2}:
                 raise ValueError("未対応のschema_version")
-            if item["environment"] not in {"local", "staging", "all"} or item["status"] not in {
-                "active",
-                "retired",
-            }:
-                raise ValueError("environmentまたはstatusが不正")
+            environments = item.get("environment")
+            if version == 1:
+                if not isinstance(environments, str):
+                    raise ValueError("schema_version=1のenvironmentは文字列にする")
+                environments = [environments]
+            if (
+                not isinstance(environments, list)
+                or not environments
+                or any(
+                    not isinstance(value, str)
+                    or value not in {"local", "staging", "all"}
+                    for value in environments
+                )
+                or len(set(environments)) != len(environments)
+                or ("all" in environments and len(environments) != 1)
+            ):
+                raise ValueError(
+                    "environmentは有効な環境の空でない配列にし、allは単独で使う"
+                )
+            if item["status"] not in {"active", "retired"}:
+                raise ValueError("statusが不正")
             for key in ("tags", "evidence"):
                 if not isinstance(item.get(key), list) or any(
                     not isinstance(value, str) for value in item[key]
@@ -123,9 +147,15 @@ def lesson_index(
                 raise ValueError("配置先とrepositoryが一致しない")
             if item["status"] == "retired":
                 continue
-            if environment and item["environment"] not in {environment, "all"}:
+            if (
+                selected
+                and "all" not in environments
+                and selected.isdisjoint(environments)
+            ):
                 continue
-            search = " ".join([item["title"], item["summary"], *item["tags"]]).casefold()
+            search = " ".join(
+                [item["title"], item["summary"], *item["tags"]]
+            ).casefold()
             if query.casefold() not in search:
                 continue
             rows.append(
@@ -133,7 +163,13 @@ def lesson_index(
                     "path": relative_path,
                     **{
                         key: item[key]
-                        for key in ("title", "summary", "environment", "tags", "updated_at")
+                        for key in (
+                            "title",
+                            "summary",
+                            "environment",
+                            "tags",
+                            "updated_at",
+                        )
                     },
                 }
             )
@@ -148,7 +184,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--repo", required=True)
-    parser.add_argument("--environment", choices=("local", "staging"))
+    parser.add_argument(
+        "--environment", choices=("local", "staging"), action="append"
+    )
     parser.add_argument("--query", default="")
     args = parser.parse_args()
     try:
