@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory(prefix=".build-", dir=ROOT) as temporary:
             "targets": {"claudecode": ["skills"], "codexcli": ["skills"]},
             "inputRoots": ["input"], "global": False, "delete": False,
         })
-        subprocess.run(["rulesync", "generate"], cwd=work, check=True)
+        subprocess.run(["rulesync", "generate", "--strict"], cwd=work, check=True)
         for target, harness in [("claude", ".claude"), ("codex", ".agents")]:
             plugin = f"{group}-{target}"
             destination = stage / "plugins" / plugin
