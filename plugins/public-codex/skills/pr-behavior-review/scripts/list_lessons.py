@@ -127,7 +127,7 @@ def lesson_index(
                 or not environments
                 or any(
                     not isinstance(value, str)
-                    or value not in {"local", "staging", "shared-dev", "all"}
+                    or value not in {"local", "staging", "all"}
                     for value in environments
                 )
                 or len(set(environments)) != len(environments)
@@ -185,7 +185,7 @@ def main() -> int:
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--repo", required=True)
     parser.add_argument(
-        "--environment", choices=("local", "staging", "shared-dev"), action="append"
+        "--environment", choices=("local", "staging"), action="append"
     )
     parser.add_argument("--query", default="")
     args = parser.parse_args()

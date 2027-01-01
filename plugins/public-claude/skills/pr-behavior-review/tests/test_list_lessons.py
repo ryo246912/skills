@@ -46,22 +46,21 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(result["warnings"], [])
         return {row["title"] for row in result["lessons"]}
 
-    def test_shared_lesson_excludes_local_but_includes_both_shared_environments(self):
-        self.write_lesson("shared", ["staging", "shared-dev"])
+    def test_staging_lesson_excludes_local(self):
+        self.write_lesson("preview", ["staging"])
         self.write_lesson("common", ["all"])
         self.assertEqual(self.titles("local"), {"common"})
-        for environment in ["staging", "shared-dev"]:
-            self.assertEqual(self.titles(environment), {"shared", "common"})
+        self.assertEqual(self.titles("staging"), {"preview", "common"})
 
     def test_legacy_and_all_environment_duplicate_search(self):
-        for environment in ["local", "staging", "shared-dev", "all"]:
+        for environment in ["local", "staging", "all"]:
             self.write_lesson(environment, environment, version=1)
-        self.assertEqual(self.titles("shared-dev"), {"shared-dev", "all"})
-        self.assertEqual(self.titles(), {"local", "staging", "shared-dev", "all"})
+        self.assertEqual(self.titles("staging"), {"staging", "all"})
+        self.assertEqual(self.titles(), {"local", "staging", "all"})
 
     def test_cli_multiple_filters_returns_union_once(self):
-        self.write_lesson("shared", ["staging", "shared-dev"])
-        self.write_lesson("dev", "shared-dev", version=1)
+        self.write_lesson("common", ["local", "staging"])
+        self.write_lesson("preview", "staging", version=1)
         self.write_lesson("local", ["local"])
         run = subprocess.run(
             [
@@ -72,17 +71,38 @@ class EnvironmentTests(unittest.TestCase):
                 "--repo",
                 "owner/repo",
                 "--environment",
-                "staging",
+                "local",
                 "--environment",
-                "shared-dev",
+                "staging",
             ],
             capture_output=True,
             text=True,
             check=True,
         )
         result = json.loads(run.stdout)
-        self.assertEqual([row["title"] for row in result["lessons"]], ["dev", "shared"])
+        self.assertEqual(
+            [row["title"] for row in result["lessons"]], ["common", "local", "preview"]
+        )
         self.assertNotIn("private body", run.stdout)
+
+    def test_cli_rejects_third_environment(self):
+        run = subprocess.run(
+            [
+                sys.executable,
+                str(SCRIPT),
+                "--config",
+                str(self.config),
+                "--repo",
+                "owner/repo",
+                "--environment",
+                "shared-dev",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(run.returncode, 2)
+        self.assertIn("invalid choice", run.stderr)
 
     def test_invalid_environment_metadata_warns_without_crashing(self):
         invalid = [
@@ -90,6 +110,7 @@ class EnvironmentTests(unittest.TestCase):
             ["all", "local"],
             ["local", "local"],
             ["unknown"],
+            ["shared-dev"],
             [1],
             [{}],
             None,
