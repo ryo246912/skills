@@ -7,6 +7,7 @@ workflows:
     '.github/workflows/check.yaml':
         - 'actions/checkout@v7.0.1'
         - 'jdx/mise-action@v5.7.0'
+    '.github/workflows/pullfrog.yml': []
     '.github/workflows/release.yaml': []
     '.github/workflows/shared-lint.yml': []
 dependencies:
