@@ -1,20 +1,21 @@
-name: check
+name: lint
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
-
 permissions: {}
-
 concurrency:
-  group: check-${{ github.ref }}
+  group: lint-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
+  lint:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ryo246912/workflow/.github/workflows/lint.yml@4b86cd692329882c86b61465670a7042aabbc230 # v1.1.0
+
   check:
+    if: github.event_name == 'push' || github.base_ref == 'main'
     runs-on: ubuntu-slim
     permissions:
       contents: read
@@ -25,11 +26,6 @@ jobs:
           persist-credentials: false
 
       - uses: jdx/mise-action@v5.7.0
-
-      - name: Lint
-        run: mise run lint
-        env:
-          GH_TOKEN: ${{ github.token }}
 
       - name: Verify generated packages match sources
         run: mise run check
