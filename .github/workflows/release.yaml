@@ -10,4 +10,4 @@ jobs:
     permissions:
       contents: write
       pull-requests: read
-    uses: ryo246912/workflow/.github/workflows/release.yml@1a21f273294e701245cb5503ad27621808881d89
+    uses: ryo246912/workflow/.github/workflows/release.yml@ccbdf2a0134aacac9d8c717bcea6270f37ae5e1e # v1.1.2
