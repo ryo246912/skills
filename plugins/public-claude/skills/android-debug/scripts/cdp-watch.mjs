@@ -13,15 +13,21 @@ try {
   process.exit(1);
 }
 const target = new URL(prefix);
-const tab = tabs.find(t => {
+const matches = tabs.filter(t => {
   if (t.type !== 'page' || !URL.canParse(t.url)) return false;
   const url = new URL(t.url);
   return url.origin === target.origin && url.pathname.startsWith(target.pathname);
 });
-if (!tab) {
+if (matches.length === 0) {
   console.error(`no tab starts with ${prefix}`);
   process.exit(1);
 }
+
+if (matches.length > 1) {
+  console.error(`multiple tabs match (${matches.length}); use a more specific URL path before retrying`);
+  process.exit(1);
+}
+const [tab] = matches;
 
 const ws = new WebSocket(tab.webSocketDebuggerUrl);
 let id = 0;

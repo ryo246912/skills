@@ -132,7 +132,7 @@ Web の場合は全手順を実行する。Native の場合は端末接続・表
    `lsof -nP -iTCP:<devtools-port> -sTCP:LISTEN` にも出ない空きポート（例: 9222）を選ぶ。
 3. このスキルのディレクトリの `scripts/cdp-watch.mjs` を background 実行し、対象タブの通信・コンソール・例外を記録する。
    sbx 実行では下記の `<devtools-port>` を SSH 転送先の `<sbx-cdp-port>` に置き換える。
-   `<対象URL>` は端末で開いた URL の scheme・host・port・path を保ち、秘密の query / fragment は除く。watcher は origin と path prefix で最初の一致を選ぶため、候補が複数なら自動接続せず対象を特定する。無関係なタブを閉じて調整しない。
+   `<対象URL>` は端末で開いた URL の scheme・host・port・path を保ち、秘密の query / fragment は除く。watcher は origin と path prefix が一致する候補が1件のときだけ接続し、複数なら接続前にエラー終了する。対象の path を絞って再実行し、一意にできなければ監視を開始せず報告する。無関係なタブを閉じて調整しない。
    ユーザーに操作を再現してもらい、ログを読む。URL のクエリやフラグメントの値は伏せて記録される。
 
    ```bash
@@ -171,5 +171,7 @@ ps -p <今回起動したPID> -o pid=,lstart=,args=
 
 ```sh
 adb -s <serial> forward --remove tcp:<今回追加したdevtools-port>
-adb -s <serial> reverse --remove tcp:<今回追加したポート>
+adb -s <serial> reverse --remove tcp:<今回追加したポート>  # 今回追加した各ポートで繰り返す
 ```
+
+開始時と追加時の記録を照合し、今回追加した forward / reverse の全ポートで削除を繰り返す。削除後はそれぞれ `--list` で確認し、開始前からあった転送は残す。
